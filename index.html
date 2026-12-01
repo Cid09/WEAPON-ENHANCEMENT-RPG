@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Weapon Evolution RPG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root">
+    <div id="hud">
+      <div class="brand"><span class="brand-mark">⚔</span><div><b>WEAPON EVOLUTION</b><small>3D ACTION RPG · V0.9 SOUND EDITION</small></div></div>
+      <div class="hud-stats">
+        <div class="stat"><span>HP</span><div class="bar"><i id="hp-bar"></i></div><b id="hp-text">100 / 100</b></div>
+        <div class="stat"><span>골드</span><b id="gold-text">0 G</b></div>
+        <div class="stat"><span>무기</span><b id="weapon-text">초보자의 검 +0</b></div>
+      </div>
+      <div class="top-actions"><button data-panel="weapons">무기</button><button data-panel="forge">강화</button><button data-panel="skills">스킬</button><button data-panel="armor">방어구</button><button data-panel="stats">상태</button><button data-panel="codex">도감</button><button data-panel="inventory">가방</button><button data-panel="enchant">인챈트</button><button data-panel="dungeon">던전</button><button data-panel="workshop">분해·재설정</button></div>
+    </div>
+
+    <div id="left-info" class="glass"><b>탐험 안내</b><p>숲의 몬스터를 처치하고 재료를 모아 무기를 강화하세요.</p><div class="mini-row"><span>처치</span><b id="kill-count">0</b></div><div class="mini-row"><span>채집</span><b id="gather-count">0</b></div><div class="mini-row"><span>다음 상인</span><b id="merchant-timer">90초</b></div></div>
+
+    <div id="crosshair">＋</div>
+    <div id="toast"></div>
+    <div id="boss-bar-wrap" class="hidden"><div class="boss-title">숲의 수호자 · 보스</div><div class="bar boss-bar"><i id="boss-bar"></i></div></div>
+
+    <div id="bottom-hud">
+      <div class="controls glass"><b>조작법</b><span>WASD 이동 · 마우스 클릭 공격</span><span>Q / E / R 스킬 · Space 회피 · F 상호작용</span></div>
+      <div class="skillbar"><div class="skill-slot"><kbd>Q</kbd><b>검기</b><small id="q-cd">준비</small></div><div class="skill-slot"><kbd>E</kbd><b>회전 베기</b><small id="e-cd">준비</small></div><div class="skill-slot"><kbd>R</kbd><b>폭발 강타</b><small id="r-cd">준비</small></div><div class="skill-slot dodge"><kbd>SPACE</kbd><b>회피</b></div></div>
+    </div>
+
+    <div id="panel-backdrop" class="hidden">
+      <section id="main-panel" class="panel glass">
+        <button id="close-panel" class="close">✕</button>
+        <div id="panel-content"></div>
+      </section>
+    </div>
+    <div id="interact-hint" class="hidden">F 키를 눌러 상호작용</div>
+    <div id="evolution-screen" class="hidden"><div class="evolution-card"><div class="evolution-kicker">WEAPON AWAKENING</div><div class="evolution-sigil">✦</div><h2 id="evolution-title">무기 진화!</h2><p id="evolution-desc">검이 새로운 힘에 눈을 떴습니다.</p><b id="evolution-level">+10 EVOLUTION</b><button id="evolution-close" class="primary">확인</button></div></div>
+    <div id="start-screen" class="intro-screen">
+      <div class="intro-vignette"></div>
+      <div class="intro-stars" aria-hidden="true"></div>
+      <div class="intro-orbit orbit-a" aria-hidden="true"></div>
+      <div class="intro-orbit orbit-b" aria-hidden="true"></div>
+      <div class="intro-rune" aria-hidden="true">ᚱ</div>
+      <div class="intro-sword-wrap" aria-hidden="true">
+        <div class="intro-sword-glow"></div>
+        <svg class="intro-sword" viewBox="0 0 180 620" role="presentation">
+          <defs>
+            <linearGradient id="bladeMetal" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff8d9"/><stop offset=".35" stop-color="#c9d9e5"/><stop offset=".62" stop-color="#6f8da6"/><stop offset="1" stop-color="#f5d78e"/></linearGradient>
+            <linearGradient id="bladeGold" x1="0" x2="1"><stop stop-color="#8b5a24"/><stop offset=".5" stop-color="#ffe6a2"/><stop offset="1" stop-color="#9c6b2f"/></linearGradient>
+            <filter id="swordGlow"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path d="M90 12 L132 390 L90 455 L48 390 Z" fill="url(#bladeMetal)" stroke="#fff0c0" stroke-width="3" filter="url(#swordGlow)"/>
+          <path d="M90 35 L90 440 L48 390 Z" fill="#ffffff" opacity=".36"/>
+          <path d="M40 378 Q90 414 140 378 L132 405 Q90 439 48 405 Z" fill="url(#bladeGold)" stroke="#ffe8ad" stroke-width="3"/>
+          <path d="M82 414 L98 414 L106 540 L90 574 L74 540 Z" fill="#382a25" stroke="#d8b36c" stroke-width="5"/>
+          <path d="M90 448 L90 548" stroke="#f4d58f" stroke-width="5" opacity=".8"/>
+          <path d="M90 558 L116 592 L90 610 L64 592 Z" fill="url(#bladeGold)" stroke="#ffe8ad" stroke-width="3"/>
+          <circle cx="90" cy="391" r="13" fill="#7ce9ef" stroke="#fff2bd" stroke-width="4"/>
+        </svg>
+      </div>
+      <div class="intro-slash" aria-hidden="true"></div>
+      <div class="intro-content">
+        <div class="intro-kicker"><span></span> THE LEGEND BEGINS <span></span></div>
+        <div class="intro-overline">A WEAPON-CENTRIC 3D ACTION RPG</div>
+        <h1 class="intro-title">WEAPON <em>EVOLUTION</em></h1>
+        <p class="intro-tagline">하나의 검, 백 번의 진화. 전설은 당신의 손에서 시작된다.</p>
+        <div class="intro-divider"><i></i><b>✦</b><i></i></div>
+        <div class="intro-actions">
+          <button id="start-btn" class="primary intro-start">모험 시작</button>
+          <button id="intro-sound" class="intro-secondary" aria-pressed="false">♫ 사운드 켜기</button>
+        </div>
+        <small class="intro-help">PC: WASD · 마우스 공격　|　태블릿·모바일: 터치 조이스틱과 전투 버튼</small>
+      </div>
+      <button id="skip-intro" class="skip-intro">인트로 건너뛰기 <span>»</span></button>
+      <div class="intro-version">WEAPON EVOLUTION RPG <span>·</span> WEB EDITION</div>
+    </div>
+  </div>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+  </script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
