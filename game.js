@@ -47,6 +47,7 @@ for(let i=0;i<12;i++){let a=Math.random()*Math.PI*2,r=9+Math.random()*25;addEnem
 for(let i=0;i<24;i++){let a=Math.random()*Math.PI*2,r=5+Math.random()*35;addNode(Math.cos(a)*r,Math.sin(a)*r,['광석','수정','약초','나무'][i%4]);}
 // simple merchant stall
 const merchant=new THREE.Group();merchant.position.set(5,0,-5);scene.add(merchant);const cart=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.1,1.1),new THREE.MeshStandardMaterial({color:0x765032}));cart.position.y=.8;merchant.add(cart);const canopy=new THREE.Mesh(new THREE.ConeGeometry(1.6,.8,4),new THREE.MeshStandardMaterial({color:0x8c3445}));canopy.position.y=1.8;canopy.rotation.y=Math.PI/4;merchant.add(canopy);merchant.visible=false;
+const walkBounds={x0:-65,x1:65,z0:-65,z1:65}; // v0.9.1: widened/narrowed when the player is inside a room
 let merchantActive=false;let last=performance.now(),toastTimer=0;const keys={};let mouseAttack=false;const touchMove={x:0,z:0};
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');toastTimer=2.5;}
 function save(){const data={...state,cooldown:{q:0,e:0,r:0}};localStorage.setItem(saveKey,JSON.stringify(data));}
@@ -74,7 +75,7 @@ function updateHud__superseded1(){ $('hp-bar').style.width=(state.hp/state.maxHp
 function updateInteract(){const t=nearTarget();$('interact-hint').classList.toggle('hidden',!t);if(t)$('interact-hint').textContent=t.type==='node'?`F · ${t.obj.type} 채집`:t.type==='merchant'?'F · 떠돌이 상인': '보스와 전투 중';}
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyF')interact();if(e.code==='KeyQ')useSkill('q');if(e.code==='KeyE')useSkill('e');if(e.code==='KeyR')useSkill('r');if(e.code==='Space'){e.preventDefault();dodge();}});window.addEventListener('keyup',e=>keys[e.code]=false);renderer.domElement.addEventListener('click',()=>{if(state.started&&$('panel-backdrop').classList.contains('hidden'))attack();});document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));$('close-panel').onclick=()=>$('panel-backdrop').classList.add('hidden');$('panel-backdrop').addEventListener('click',e=>{if(e.target===$('panel-backdrop'))$('panel-backdrop').classList.add('hidden');});$('start-btn').onclick=()=>{state.started=true;$('start-screen').classList.add('intro-exit');setTimeout(()=>$('start-screen').classList.add('hidden'),850);toast('모험을 시작합니다. 몬스터를 처치해 보세요!');};
 let introCameraClock=0;
-function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;if(state.started){state.playSeconds+=dt;for(const k of ['q','e','r']){state.cooldown[k]=Math.max(0,state.cooldown[k]-dt);const el=$(`${k}-cd`);el.textContent=state.cooldown[k]>0?state.cooldown[k].toFixed(1)+'초':'준비';}const move=new THREE.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0)+touchMove.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+touchMove.z);if(move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,dt*7*armorBonuses().speed);player.rotation.y=Math.atan2(move.x,move.z);weaponGroup.rotation.z=-.2;}player.position.x=THREE.MathUtils.clamp(player.position.x,-65,65);player.position.z=THREE.MathUtils.clamp(player.position.z,-65,65);
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;if(state.started){state.playSeconds+=dt;for(const k of ['q','e','r']){state.cooldown[k]=Math.max(0,state.cooldown[k]-dt);const el=$(`${k}-cd`);el.textContent=state.cooldown[k]>0?state.cooldown[k].toFixed(1)+'초':'준비';}const move=new THREE.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0)+touchMove.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+touchMove.z);if(move.lengthSq()>0){move.normalize();player.position.addScaledVector(move,dt*7*armorBonuses().speed);player.rotation.y=Math.atan2(move.x,move.z);weaponGroup.rotation.z=-.2;}player.position.x=THREE.MathUtils.clamp(player.position.x,walkBounds.x0,walkBounds.x1);player.position.z=THREE.MathUtils.clamp(player.position.z,walkBounds.z0,walkBounds.z1);
 for(const e of enemies){if(e.dead)continue;const d=e.group.position.distanceTo(player.position);if(d<18&&d>1.3){const dir=player.position.clone().sub(e.group.position).normalize();e.group.position.addScaledVector(dir,dt*(e.boss?1.6:2.1));e.group.lookAt(player.position.x,0,player.position.z);}if(e.boss&&d<7){e.attack-=dt;if(e.attack<=0){const slam=d<3.5;state.hp=Math.max(0,state.hp-(slam?16:9)/(1+armorBonuses().def*.12));effect(player.position.clone(),0xd64b70,slam?4.2:2.8);e.attack=slam?2.2:3.1;if(state.hp<=0){state.hp=state.maxHp;player.position.set(0,0,0);state.gold=Math.max(0,state.gold-20);toast('보스의 공격에 쓰러졌습니다. 시작 지점에서 부활합니다. 골드 20G 손실');}}}else if(d<1.55){e.attack-=dt;if(e.attack<=0){state.hp=Math.max(0,state.hp-5/(1+armorBonuses().def*.12));e.attack=1.5;if(state.hp<=0){state.hp=state.maxHp;player.position.set(0,0,0);state.gold=Math.max(0,state.gold-20);toast('쓰러졌습니다. 시작 지점에서 부활합니다. 골드 20G 손실');}}}}
 if(!merchantActive){state.merchantIn-=dt;if(state.merchantIn<=0)spawnMerchant();}else{state.merchantIn-=dt;if(state.merchantIn<=-35){merchantActive=false;merchant.visible=false;state.merchantIn=90;toast('떠돌이 상인이 떠났습니다.');}}
 for(let i=effects.length-1;i>=0;i--){const ef=effects[i];ef.age+=dt;ef.mesh.scale.setScalar(.2+ef.age*ef.scale*2);if(ef.material)ef.material.opacity=Math.max(0,.9-ef.age);else if(ef.mesh.material)ef.mesh.material.opacity=Math.max(0,.8-ef.age);if(ef.age>.5){scene.remove(ef.mesh);effects.splice(i,1);}}if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}updateInteract();updateHud();if(Math.floor(state.playSeconds)%10===0&&Math.floor(state.playSeconds)!==Math.floor(state.playSeconds-dt))save();}
@@ -788,3 +789,174 @@ tickExpandedWorld=function(dt){
   const duck=open||!$('evolution-screen').classList.contains('hidden');
   if(duck!==audioPrevDuck){audio.duck(duck);audioPrevDuck=duck;}
 };
+
+
+// ===== v0.9.1: pause while a window is open · rooms · enhance-streak reward =====
+// 1) Pause: while any top-menu window (or the evolution card) is open, the whole world
+//    freezes (enemies, boss, timers, cooldowns), so nothing can hurt the player in a menu.
+const isPaused=()=>!!state.started&&(panelOpen()||!$('evolution-screen').classList.contains('hidden'));
+const pauseGameAnimate=animate;
+animate=function(now){
+  if(isPaused()){
+    requestAnimationFrame(animate);
+    last=now;                                  // no time jump when the window closes
+    audioPrevDuck=true;audio.duck(true);
+    renderer.render(scene,camera);
+    return;
+  }
+  pauseGameAnimate(now);
+};
+// actions that could otherwise still fire from the keyboard while a window is open
+const pausePrevAttack=attack;attack=function(...a){if(isPaused())return;return pausePrevAttack.apply(this,a);};
+const pausePrevUseSkill=useSkill;useSkill=function(...a){if(isPaused())return;return pausePrevUseSkill.apply(this,a);};
+const pausePrevDodge=dodge;dodge=function(...a){if(isPaused())return;return pausePrevDodge.apply(this,a);};
+const pausePrevInteract=interact;interact=function(...a){if(isPaused())return;return pausePrevInteract.apply(this,a);};
+
+// 2) Rooms: 무기 / 방어구 / 강화 buttons take the player to a safe room (far outside the field,
+//    so no monster can reach it). Close the window and walk to the glowing door, press F to leave.
+const ROOMS={
+  weapons:{label:'무기의 방',x:150,z:-50,floor:0x28324a,wall:0x1d2638,accent:0x6aa6ff,bg:0x0f1523},
+  armor:{label:'방어구의 방',x:150,z:0,floor:0x28423a,wall:0x1b2e28,accent:0x7be0b0,bg:0x0e1c17},
+  forge:{label:'대장간',x:150,z:50,floor:0x45302a,wall:0x2e1d18,accent:0xff9a3c,bg:0x1f120c}
+};
+const ROOM_HALF=8,roomSpin=[];
+let currentRoom=null,roomBack=null;
+const roomFieldColors={bg:scene.background.getHex?.()??0x91aeb8,fog:scene.fog?.color?.getHex?.()??0x91aeb8};
+function rbox(parent,w,h,d,color,x,y,z,extra={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.8,...extra}));
+  m.position.set(x,y,z);parent.add(m);return m;
+}
+function rglow(parent,geo,color,x,y,z,spin){
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.4,roughness:.3}));
+  m.position.set(x,y,z);parent.add(m);if(spin)roomSpin.push({mesh:m,baseY:y,speed:spin});return m;
+}
+function buildRoom(key){
+  const R=ROOMS[key],g=new THREE.Group();g.position.set(R.x,0,R.z);scene.add(g);
+  const H=ROOM_HALF;
+  rbox(g,H*2+1,.3,H*2+1,R.floor,0,-.15,0);                       // floor
+  rbox(g,H*2+1,3.2,.5,R.wall,0,1.6,-H-.25);                       // north wall
+  rbox(g,.5,3.2,H*2+1,R.wall,-H-.25,1.6,0);                       // west wall
+  rbox(g,.5,3.2,H*2+1,R.wall,H+.25,1.6,0);                        // east wall
+  rbox(g,H*2+1,.5,.4,R.wall,0,.25,H+.2);                          // low south rail (keeps the camera view open)
+  for(const [px,pz] of [[-H+.6,-H+.6],[H-.6,-H+.6],[-H+.6,H-.6],[H-.6,H-.6]]){
+    rbox(g,.9,3.6,.9,R.wall,px,1.8,pz);rglow(g,new THREE.OctahedronGeometry(.28),R.accent,px,3.9,pz,1.2);
+  }
+  rbox(g,5,.05,5,R.accent,0,.02,0,{transparent:true,opacity:.25});   // glowing rug
+  if(key==='weapons'){
+    for(let i=0;i<5;i++){const x=-6+i*3;rbox(g,.7,.15,.5,0x5a4a38,x,1.0,-H+.4);
+      rbox(g,.14,2,.06,[0xcfd8e6,0x8fd0ff,0xffd37a,0xc58bff,0x9fffd0][i],x,2.1,-H+.4,{metalness:.8,roughness:.25});rbox(g,.5,.1,.1,0x8a6a3a,x,1.2,-H+.4);}
+    const ped=new THREE.Mesh(new THREE.CylinderGeometry(1,1.2,.9,12),new THREE.MeshStandardMaterial({color:0x3a4663,roughness:.6}));ped.position.set(0,.45,-1.5);g.add(ped);
+    rglow(g,new THREE.OctahedronGeometry(.55),R.accent,0,1.9,-1.5,1.6);
+  }else if(key==='armor'){
+    for(let i=0;i<3;i++){const x=-4.5+i*4.5,st=new THREE.Group();st.position.set(x,0,-H+1.5);g.add(st);
+      rbox(st,.2,1.2,.2,0x5a4a38,0,.6,0);rbox(st,1.0,1.1,.5,[0x7a8aa0,0x9a7a4a,0x5f8f7a][i],0,1.7,0,{metalness:.6,roughness:.4});
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshStandardMaterial({color:0xb7c3d4,metalness:.6,roughness:.4}));head.position.set(0,2.55,0);st.add(head);
+      rbox(st,.7,.9,.1,R.accent,.9,1.6,.2,{emissive:R.accent,emissiveIntensity:.35});}
+    rglow(g,new THREE.IcosahedronGeometry(.5),R.accent,0,1.8,-1.5,1.2);
+  }else{
+    rbox(g,1.6,.9,1,0x3a3a42,0,.45,-1.5,{metalness:.7,roughness:.45});rbox(g,2.2,.35,1.2,0x55555f,0,1.05,-1.5,{metalness:.8,roughness:.35});
+    const horn=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,8),new THREE.MeshStandardMaterial({color:0x55555f,metalness:.8,roughness:.35}));horn.rotation.z=-Math.PI/2;horn.position.set(1.7,1.05,-1.5);g.add(horn);
+    rbox(g,4,2.6,1.4,0x2a2220,0,1.3,-H+.9);rbox(g,2.4,1.2,.2,0xff7a1c,0,1.2,-H+1.65,{emissive:0xff7a1c,emissiveIntensity:1.6});
+    for(let i=0;i<6;i++)rglow(g,new THREE.OctahedronGeometry(.08),0xffc36a,-1.5+i*.6,1.6+(i%3)*.5,-H+2.4,2+i*.3);
+  }
+  // exit door: glowing ring at the south edge
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,.13,8,24),new THREE.MeshStandardMaterial({color:0xfff2b0,emissive:0xfff2b0,emissiveIntensity:1.6}));
+  ring.position.set(0,1.4,H-.6);g.add(ring);roomSpin.push({mesh:ring,baseY:1.4,speed:0,ring:true});
+  R.exit=new THREE.Vector3(R.x,0,R.z+H-1.2);
+}
+Object.keys(ROOMS).forEach(buildRoom);
+
+function applyRoomLook(R){
+  if(scene.background?.setHex)scene.background.setHex(R?R.bg:roomFieldColors.bg);
+  if(scene.fog?.color?.setHex)scene.fog.color.setHex(R?R.bg:roomFieldColors.fog);
+}
+function snapCamera(){camera.position.set(player.position.x,8,player.position.z+11);camera.lookAt(player.position.x,.8,player.position.z);}
+function enterRoom(key){
+  if(state.dungeonActive||!ROOMS[key])return;                        // dungeon runs stay in the dungeon
+  const R=ROOMS[key];
+  if(!currentRoom)roomBack=player.position.clone();
+  currentRoom=key;
+  player.position.set(R.x,0,R.z+2.5);
+  Object.assign(walkBounds,{x0:R.x-ROOM_HALF+.8,x1:R.x+ROOM_HALF-.8,z0:R.z-ROOM_HALF+.8,z1:R.z+ROOM_HALF-.8});
+  applyRoomLook(R);snapCamera();audio.sfx('portal',{vol:.7});
+}
+function leaveRoom(){
+  if(!currentRoom)return;
+  currentRoom=null;
+  Object.assign(walkBounds,{x0:-65,x1:65,z0:-65,z1:65});
+  player.position.copy(roomBack||new THREE.Vector3(0,0,0));
+  applyRoomLook(null);snapCamera();audio.sfx('portal',{vol:.7});toast('필드로 돌아왔습니다.');
+}
+const nearRoomExit=()=>currentRoom&&ROOMS[currentRoom].exit.distanceTo(player.position)<3.6;
+
+const roomPrevOpenPanel=openPanel;
+openPanel=function(name){if(state.started&&ROOMS[name])enterRoom(name);if(name==='forge')startForgeVisit();roomPrevOpenPanel(name);addRoomLeaveButton();};
+function addRoomLeaveButton(){
+  if(!currentRoom||$('room-leave')||$('panel-content').querySelector('#room-leave'))return;
+  const b=document.createElement('button');b.id='room-leave';b.textContent='필드로 돌아가기';b.style.marginTop='14px';
+  b.onclick=()=>{$('panel-backdrop').classList.add('hidden');leaveRoom();};
+  $('panel-content').appendChild(b);
+}
+// the panels re-render themselves after each action, so keep the leave button on every re-render
+const roomPrevWeaponPanel=weaponPanel;weaponPanel=function(...a){const r=roomPrevWeaponPanel.apply(this,a);addRoomLeaveButton();return r;};
+const roomPrevArmorPanel=armorPanel;armorPanel=function(...a){const r=roomPrevArmorPanel.apply(this,a);addRoomLeaveButton();return r;};
+const roomPrevOpenForge=openForge;openForge=function(...a){const r=roomPrevOpenForge.apply(this,a);addRoomLeaveButton();return r;};
+
+const roomPrevNearTarget=nearTarget;
+nearTarget=function(){if(currentRoom)return nearRoomExit()?{type:'roomExit'}:null;return roomPrevNearTarget();};
+const roomPrevInteract=interact;
+interact=function(){
+  if(isPaused())return;
+  if(currentRoom){if(nearRoomExit())leaveRoom();else toast('빛나는 문 가까이 가서 F(상호작용)를 누르면 필드로 돌아갑니다.');return;}
+  roomPrevInteract();
+};
+const roomPrevUpdateInteract=updateInteract;
+updateInteract=function(){
+  if(currentRoom){const h=$('interact-hint'),near=nearRoomExit();h.classList.toggle('hidden',!near);if(near)h.textContent='F · 필드로 돌아가기';return;}
+  roomPrevUpdateInteract();
+};
+const roomPrevTick=tickExpandedWorld;
+tickExpandedWorld=function(dt){
+  roomPrevTick(dt);
+  if(currentRoom){const t=performance.now()/1000;for(const s of roomSpin){if(s.ring)s.mesh.rotation.y=t*.8;else{s.mesh.rotation.y=t*s.speed;s.mesh.position.y=s.baseY+Math.sin(t*s.speed*1.5)*.12;}}}
+};
+
+// 3) Enhance-streak ticket challenge:
+//    - every time the forge window is opened (button), the streak starts at 0
+//    - 10 consecutive successes inside that one visit pay out exactly ONE 하락 방지권
+//    - after a payout there is a 10-minute wait (real time, saved); only a visit that STARTS after
+//      the wait is over can earn the next ticket
+const STREAK_NEED=10,STREAK_COOLDOWN_MS=10*60*1000;
+let forgeStreak=0,forgeEligible=true,forgeRewarded=false;
+function streakCooldownLeft(){return Math.max(0,(state.streakRewardAt||0)+STREAK_COOLDOWN_MS-Date.now());}
+function startForgeVisit(){forgeStreak=0;forgeRewarded=false;forgeEligible=streakCooldownLeft()<=0;}
+const fmtMmSs=ms=>{const t=Math.ceil(ms/1000);return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;};
+const streakPrevEnhance=enhance;
+enhance=function(){
+  const gold=state.gold,lv=state.weaponLevel;
+  streakPrevEnhance();
+  if(state.gold===gold)return;                                 // no attempt was made (missing materials / max level)
+  if(state.weaponLevel>lv){
+    if(forgeEligible&&!forgeRewarded){
+      forgeStreak++;
+      if(forgeStreak>=STREAK_NEED){
+        forgeRewarded=true;state.streakRewardAt=Date.now();
+        addItem('하락 방지권',1);
+        toast(`${STREAK_NEED}연속 강화 성공! 하락 방지권 +1 획득 (다음 도전은 10분 후)`);
+        audio.sfx('protect',{delay:.5});
+      }
+    }
+  }else forgeStreak=0;
+  save();openForge();                                            // re-render so the ticket count / streak are current
+};
+const streakPrevOpenForge=openForge;
+openForge=function(){
+  streakPrevOpenForge();
+  const grid=$('panel-content').querySelector('.panel-grid');if(!grid)return;
+  const left=streakCooldownLeft();let body;
+  if(forgeRewarded)body=`<b>이번 도전 보상을 받았습니다!</b><br>다음 도전까지 <b id="streak-cd">${fmtMmSs(left)}</b> · 대기 후 강화 창에 다시 들어와 ${STREAK_NEED}연속 성공하세요.`;
+  else if(!forgeEligible)body=`보상 대기 중 · <b id="streak-cd">${fmtMmSs(left)}</b> 후에 강화 창에 <b>다시 들어오면</b> 도전할 수 있습니다.`;
+  else body=`이번 방문 연속 성공 <b>${forgeStreak}/${STREAK_NEED}</b> · ${STREAK_NEED}연속 성공하면 하락 방지권 1개 (창을 닫거나 실패하면 초기화)`;
+  grid.insertAdjacentHTML('beforeend',`<div class="item-card"><h3>연속 강화 도전</h3><p>${body}</p></div>`);
+};
+setInterval(()=>{const el=document.getElementById('streak-cd');if(el)el.textContent=fmtMmSs(streakCooldownLeft());},1000);
