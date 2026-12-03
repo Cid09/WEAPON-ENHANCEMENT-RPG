@@ -240,3 +240,12 @@ input[type=range]{accent-color:#e8bd68}
 .sword-card{position:relative;padding-left:78px!important}.sw-ico{position:absolute;left:8px;top:8px;bottom:8px;width:60px;display:grid;place-items:center;border-radius:10px;background:radial-gradient(circle at 50% 40%,#2b3d58,#0c121b);border:1px solid #3a4f72}
 .sw-ico svg{height:100%;max-height:130px;width:auto;filter:drop-shadow(0 0 5px #6ee7e044)}.sw-ico.dim svg{filter:brightness(.35) saturate(.3)}
 .close{z-index:6!important}
+
+/* Unique sword artwork and enhancement aura */
+.sword-card{min-height:176px;padding-left:88px!important;overflow:hidden}
+.sw-ico{position:absolute;left:10px;top:12px;width:68px;height:104px;display:grid;place-items:center;border-radius:10px;background:radial-gradient(circle at 50% 45%,#25354e,#090e18);border:1px solid #425879;box-shadow:0 0 calc(5px + var(--evo,0)*18px) rgba(91,153,255,calc(.12 + var(--evo,0)*.32))}
+.sw-img{width:100%;height:100%;object-fit:contain;border-radius:8px;filter:drop-shadow(0 0 2px #d7e8ff88) drop-shadow(0 0 calc(var(--evo,0)*9px) #8a6cff)}
+.sw-ico.dim .sw-img{filter:brightness(.28) saturate(.35)}
+.sword-card.equipped{border-color:#e8bd68!important;box-shadow:0 0 16px #e8bd6833}
+.forge-weapon-card{position:relative;padding-left:116px!important;min-height:132px;overflow:hidden}
+.forge-sword-img{position:absolute;left:12px;top:10px;width:92px;height:112px;object-fit:contain;border-radius:10px;background:radial-gradient(circle,#283b5a,#0a101a);border:1px solid #53698d;filter:drop-shadow(0 0 calc(3px + var(--evo,0)*12px) #9b79ff)}
