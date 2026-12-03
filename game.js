@@ -1852,7 +1852,7 @@ enhance=function(){
     if(state.protection&&tick>0){if(!(hasRelic('seal')&&Math.random()<.25))spend('하락 방지권',1);out='protect';}
     else to=Math.max(0,lv-(out==='abyss'?2:1));
   }
-  state.weaponLevel=to;state.bestEnhancement=Math.max(state.bestEnhancement||0,to);
+  state.weaponLevel=to;
   state.weaponLevels??={};state.weaponLevels[state.weaponName]=to;
   state.codex.weapons??=[];for(let i=lv+1;i<=to;i++){const nm=`${state.weaponName} +${i}`;if(!state.codex.weapons.includes(nm))state.codex.weapons.push(nm);}
   lastEnh={out,from:lv,to,boosted,n:(lastEnh?.n||0)+1};
@@ -2235,3 +2235,94 @@ if(window.__dbg)Object.assign(window.__dbg,{swordMarkup:(L,i)=>swordMarkup(L,i),
    document.querySelectorAll('#panel-content [data-sword-card]').forEach(c=>{const i=+c.dataset.swordCard,lv=(state.weaponLevels?.[weaponTypes[i]?.name])||0,owned=state.ownedWeapons.includes(weaponTypes[i]?.name);
      if(c.querySelector('.sw-ico'))return;const d=document.createElement('div');d.className='sw-ico'+(owned?'':' dim');d.innerHTML=swordSVG(lv,'',i);c.prepend(d);});
    return r;};}
+
+
+// =====================================================================================
+// v1.4 — PER-SWORD MASTERY SKILL UNLOCKS
+// Enhancement evolves the sword only. Q/E/R unlock independently through that sword's mastery.
+// =====================================================================================
+state.weaponMastery ??= {};
+for (const w of weaponTypes) state.weaponMastery[w.name] ??= 0;
+const SWORD_SKILL_THRESHOLDS = { q: 15, e: 35, r: 60 };
+const SWORD_SKILL_ORDER = ['q', 'e', 'r'];
+function currentSwordMastery(){
+  state.weaponMastery ??= {};
+  state.weaponMastery[state.weaponName] ??= 0;
+  return state.weaponMastery[state.weaponName];
+}
+function swordSkillId(slot){
+  const slotIndex=SWORD_SKILL_ORDER.indexOf(slot);
+  return ((state.weaponIndex*3+Math.max(0,slotIndex))%skillList.length)+1;
+}
+function swordSkillName(slot){
+  const id=swordSkillId(slot);
+  return `${currentWeapon.name} · ${skillList[id-1].name}`;
+}
+
+// A kill grants one mastery point to the sword currently equipped at the moment of the kill.
+const masteryPrevDamageEnemy = damageEnemy;
+damageEnemy = function(e, amount){
+  if(!e || e.dead) return masteryPrevDamageEnemy(e, amount);
+  const wasAlive=!e.dead;
+  const result=masteryPrevDamageEnemy.apply(this, arguments);
+  if(wasAlive && e.dead){
+    state.weaponMastery ??= {};
+    state.weaponMastery[state.weaponName]=(state.weaponMastery[state.weaponName]||0)+1;
+    save();
+    if($('panel-backdrop') && !$('panel-backdrop').classList.contains('hidden') && $('panel-content')?.querySelector('.sword-mastery-panel')) skillPanel();
+  }
+  return result;
+};
+
+// The skill book now displays only the current sword's three mastery-gated abilities.
+skillPanel = function(){
+  const c=$('panel-content');
+  const mastery=currentSwordMastery();
+  const next=SWORD_SKILL_ORDER.find(k=>mastery<SWORD_SKILL_THRESHOLDS[k]);
+  const nextGoal=next?SWORD_SKILL_THRESHOLDS[next]:60;
+  const progress=next?Math.min(100,mastery/nextGoal*100):100;
+  const cards=SWORD_SKILL_ORDER.map(key=>{
+    const need=SWORD_SKILL_THRESHOLDS[key], unlocked=mastery>=need, id=swordSkillId(key), sk=skillList[id-1];
+    const title= `${currentWeapon.name} · ${sk.name}`;
+    const desc=key==='q'?'기본 전투 기술':key==='e'?'강화 전투 기술':'검의 궁극 기술';
+    return `<div class="item-card ${unlocked?'':'locked'}"><h3>${key.toUpperCase()} · ${key==='r'?'궁극기':'스킬'}</h3><p><b>${title}</b></p><p>${desc}</p><div class="rowline"><span>해금 조건</span><b>숙련도 ${need}</b></div><div class="rowline"><span>상태</span><b>${unlocked?'해금 완료':`잠김 · ${Math.max(0,need-mastery)} 남음`}</b></div></div>`;
+  }).join('');
+  c.innerHTML=`<div class="sword-mastery-panel"><h2>검 숙련도 · 스킬</h2><p class="sub">강화는 검의 외형과 성능을 진화시키고, 스킬은 각 검을 사용해 쌓은 숙련도로 해금됩니다.</p><div class="item-card"><h3>${currentWeapon.name} · +${state.weaponLevel}</h3><div class="rowline"><span>현재 검 숙련도</span><b>${mastery}</b></div><div class="bar" style="width:100%;margin:8px 0"><i style="width:${progress}%"></i></div><small>현재 장착한 검으로 몬스터를 처치하면 숙련도가 1 증가합니다. 다른 검의 숙련도에는 영향을 주지 않습니다.</small></div><div class="panel-grid">${cards}</div></div>`;
+};
+
+// Q/E/R invoke the current sword's own mapped abilities after its mastery requirement is met.
+const masteryPrevUseSkill=useSkill;
+useSkill=function(key){
+  if(!SWORD_SKILL_ORDER.includes(key)) return masteryPrevUseSkill.apply(this,arguments);
+  if(!state.started) return;
+  const mastery=currentSwordMastery(),need=SWORD_SKILL_THRESHOLDS[key];
+  if(mastery<need){
+    toast(`${currentWeapon.name} 숙련도 ${need} 달성 시 ${key.toUpperCase()} ${key==='r'?'궁극기':'스킬'}가 해금됩니다. (현재 ${mastery}/${need})`);
+    audio.sfx('error');
+    return;
+  }
+  const oldBest=state.bestEnhancement||0;
+  state.equippedSkills ??= {q:1,e:2,r:3};
+  state.equippedSkills[key]=swordSkillId(key);
+  // The legacy skill executor checks bestEnhancement; temporarily bypass that obsolete gate.
+  state.bestEnhancement=100;
+  try{ masteryPrevUseSkill.call(this,key); }
+  finally{ state.bestEnhancement=oldBest; save(); }
+};
+
+// Show each owned sword's own mastery in the collection list as well.
+{
+  const masteryPrevWeaponPanel=weaponPanel;
+  weaponPanel=function(...args){
+    const result=masteryPrevWeaponPanel.apply(this,args);
+    document.querySelectorAll('#panel-content [data-sword-card]').forEach(card=>{
+      if(card.querySelector('.mastery-meta')) return;
+      const i=Number(card.dataset.swordCard),name=weaponTypes[i]?.name;
+      if(!name || !state.ownedWeapons.includes(name)) return;
+      const p=document.createElement('p');p.className='mastery-meta';
+      p.textContent=`검 숙련도 ${state.weaponMastery?.[name]||0} · Q 15 / E 35 / R 60`;
+      card.appendChild(p);
+    });
+    return result;
+  };
+}
