@@ -882,6 +882,201 @@ def encode(wav, mp3, br="96k", mono=False):
     subprocess.run(cmd, check=True)
 
 
+# ---------------------------------------------------------------- v1.0 zone tracks
+def _zone_track(bpm, prog, mel, style, wet=(0.3, 2.2, 2.6, 3500)):
+    chords = [(n(r), k) for r, k in prog]
+
+    def fn(buf, bar, t0, spb, ch):
+        root, kind = ch
+        notes = chord_notes(root, kind)
+        B = bar >= 8
+        if style == "town":
+            for m in notes:
+                place(buf, pad(midi(m + 12), 4 * spb, 0.35), t0, 0.12)
+            for i in range(8):  # gentle arpeggio
+                m = notes[i % len(notes)] + (12 if i % 4 < 2 else 24)
+                place(buf, harp(midi(m), 1.0, 0.6), t0 + i * spb / 2, 0.16, pan=-0.4 + 0.1 * i)
+            place(buf, bass(midi(root - 12), 2 * spb, 0.7), t0, 0.35)
+            place(buf, bass(midi(root - 5), 2 * spb, 0.6), t0 + 2 * spb, 0.28)
+            if B:
+                for i in (1, 3):
+                    place(buf, hat(0.4), t0 + i * spb, 0.2, pan=0.4)
+            for beat, nm, ln in mel.get(bar % 8, []):
+                place(buf, flute(midi(n(nm)), ln * spb * 0.95, 0.9), t0 + beat * spb, 0.26, pan=0.15)
+        elif style == "crystal":
+            for m in notes:
+                place(buf, pad(midi(m + 12), 4 * spb, 0.4), t0, 0.14, pan=0.3 * (m % 3 - 1))
+            for i in range(8):
+                m = notes[(i * 3) % len(notes)] + 24 + (12 if i % 3 == 0 else 0)
+                place(buf, bell(midi(m), 1.8, 0.6), t0 + i * spb / 2, 0.1, pan=-0.7 + 0.2 * i)
+            place(buf, bass(midi(root - 12), 4 * spb, 0.8), t0, 0.35)
+            if B:
+                place(buf, kick(0.5), t0, 0.3); place(buf, kick(0.4), t0 + 2 * spb, 0.25)
+            for beat, nm, ln in mel.get(bar % 8, []):
+                place(buf, lead(midi(n(nm)), ln * spb * 0.9, 0.6, "tri" if False else "square"), t0 + beat * spb, 0.07)
+                place(buf, bell(midi(n(nm) + 12), 1.6, 0.7), t0 + beat * spb, 0.13, pan=0.3)
+        elif style == "ruins":
+            for m in notes:
+                place(buf, strings(midi(m), 4 * spb, 0.6), t0, 0.15, pan=0.3 * (m % 3 - 1))
+            place(buf, bass(midi(root - 12), 4 * spb, 0.9), t0, 0.45)
+            place(buf, taiko(0.8), t0, 0.4)
+            place(buf, taiko(0.45), t0 + 2.5 * spb, 0.25)
+            if B:
+                place(buf, taiko(0.5), t0 + 1.5 * spb, 0.2)
+                place(buf, snare(0.35), t0 + 3 * spb, 0.2)
+            for beat, nm, ln in mel.get(bar % 8, []):
+                place(buf, flute(midi(n(nm)), ln * spb * 0.95, 0.85), t0 + beat * spb, 0.24, pan=-0.15)
+        elif style == "snow":
+            for m in notes:
+                place(buf, pad(midi(m + 12), 4 * spb, 0.5), t0, 0.16, pan=0.4 * (m % 3 - 1))
+            for i in range(4):
+                m = notes[i % len(notes)] + 24
+                place(buf, harp(midi(m), 1.6, 0.6), t0 + i * spb, 0.15, pan=-0.5 + 0.3 * i)
+            place(buf, bass(midi(root - 12), 4 * spb, 0.7), t0, 0.3)
+            if bar % 2 == 0:
+                place(buf, bell(midi(notes[-1] + 36), 2.4, 0.7), t0 + 1.5 * spb, 0.09, pan=0.5)
+            for beat, nm, ln in mel.get(bar % 8, []):
+                place(buf, flute(midi(n(nm)), ln * spb, 0.8), t0 + beat * spb, 0.22, pan=0.1)
+                if B:
+                    place(buf, bell(midi(n(nm) + 12), 2.0, 0.6), t0 + beat * spb, 0.08, pan=-0.3)
+        else:  # volcano
+            place(buf, bass(midi(root - 12), spb * 0.9, 1.0), t0, 0.5)
+            for i in range(8):
+                m = root - 12 + (0 if i % 4 != 3 else 7)
+                place(buf, bass(midi(m), spb * 0.4, 0.9), t0 + i * spb / 2, 0.38)
+            for m in notes:
+                place(buf, pad(midi(m + 12), 4 * spb, 0.6), t0, 0.14)
+            place(buf, kick(1.0), t0, 0.55); place(buf, kick(0.8), t0 + 2 * spb, 0.5)
+            place(buf, taiko(0.9), t0 + 1 * spb, 0.4); place(buf, taiko(0.9), t0 + 3 * spb, 0.4)
+            place(buf, snare(0.8), t0 + 1 * spb, 0.3); place(buf, snare(0.9), t0 + 3 * spb, 0.3)
+            for i in range(8):
+                place(buf, hat(0.6), t0 + i * spb / 2, 0.22, pan=0.4)
+            for beat, nm, ln in mel.get(bar % 8, []):
+                place(buf, lead(midi(n(nm)), ln * spb * 0.9, 0.85, "square"), t0 + beat * spb, 0.16, pan=-0.1)
+                if B:
+                    place(buf, lead(midi(n(nm) + 12), ln * spb * 0.9, 0.7, "saw"), t0 + beat * spb, 0.08, pan=0.3)
+    buf = compose(style, bpm, 16, chords, fn)
+    return reverb(buf, wet[0], wet[1], wet[2], wet[3], wrap=True)
+
+
+def track_town():
+    prog = [("C3", "M"), ("G3", "M"), ("A3", "m"), ("F3", "M"), ("C3", "M"), ("G3", "M"), ("F3", "M"), ("G3", "sus")]
+    mel = {0: [(0, "E5", 1), (1, "G5", 1), (2, "E5", 2)], 1: [(0, "D5", 2), (2, "B4", 2)], 2: [(0, "C5", 1), (1, "E5", 1), (2, "A5", 2)],
+           3: [(0, "G5", 3), (3, "F5", 1)], 4: [(0, "E5", 1), (1, "G5", 1), (2, "C6", 2)], 5: [(0, "B5", 2), (2, "G5", 2)],
+           6: [(0, "A5", 1), (1, "C6", 1), (2, "A5", 2)], 7: [(0, "G5", 4)]}
+    return _zone_track(92, prog, mel, "town", (0.3, 1.8, 2.6, 4200))
+
+
+def track_crystal():
+    prog = [("E3", "M"), ("B2", "M"), ("C#3", "m"), ("A2", "M"), ("E3", "M"), ("F#3", "M"), ("C#3", "m"), ("B2", "sus")]
+    mel = {0: [(0, "G#5", 1.5), (1.5, "B5", .5), (2, "E6", 2)], 1: [(0, "D#6", 2), (2, "B5", 2)], 2: [(0, "G#5", 1), (1, "C#6", 1), (2, "E6", 2)],
+           3: [(0, "C#6", 2), (2, "A5", 2)], 4: [(0, "B5", 1), (1, "E6", 1), (2, "G#6", 2)], 5: [(0, "F#6", 2), (2, "C#6", 2)],
+           6: [(0, "E6", 1.5), (1.5, "C#6", .5), (2, "G#5", 2)], 7: [(0, "F#5", 4)]}
+    return _zone_track(88, prog, mel, "crystal", (0.4, 2.6, 2.6, 5000))
+
+
+def track_ruins():
+    prog = [("A2", "m"), ("F3", "M"), ("C3", "M"), ("G3", "M"), ("A2", "m"), ("F3", "M"), ("E3", "M"), ("E3", "M")]
+    mel = {0: [(0, "A4", 2), (2, "C5", 2)], 1: [(0, "C5", 3), (3, "A4", 1)], 2: [(0, "E5", 2), (2, "G4", 2)], 3: [(0, "B4", 2), (2, "D5", 2)],
+           4: [(0, "A4", 1), (1, "C5", 1), (2, "E5", 2)], 5: [(0, "F5", 2), (2, "C5", 2)], 6: [(0, "G#4", 2), (2, "B4", 2)], 7: [(0, "E5", 4)]}
+    return _zone_track(70, prog, mel, "ruins", (0.45, 3.0, 2.8, 3000))
+
+
+def track_snow():
+    prog = [("D3", "m"), ("Bb2", "M"), ("F3", "M"), ("C3", "M"), ("D3", "m"), ("Bb2", "M"), ("G3", "m"), ("A2", "M")]
+    mel = {0: [(0, "A4", 2), (2, "D5", 2)], 1: [(0, "D5", 2), (2, "F5", 2)], 2: [(0, "C5", 2), (2, "A4", 2)], 3: [(0, "G4", 4)],
+           4: [(0, "F5", 2), (2, "A5", 2)], 5: [(0, "G5", 2), (2, "D5", 2)], 6: [(0, "Bb4", 2), (2, "D5", 2)], 7: [(0, "C#5", 4)]}
+    return _zone_track(66, prog, mel, "snow", (0.45, 3.2, 2.8, 4500))
+
+
+def track_volcano():
+    prog = [("C3", "m"), ("Ab2", "M"), ("Bb2", "M"), ("G2", "M"), ("C3", "m"), ("Db3", "M"), ("Ab2", "M"), ("G2", "M")]
+    mel = {0: [(0, "G4", 1), (1, "C5", 1), (2, "Eb5", 2)], 1: [(0, "Eb5", 1.5), (1.5, "C5", .5), (2, "Ab4", 2)], 2: [(0, "D5", 1), (1, "F5", 1), (2, "Bb5", 2)],
+           3: [(0, "B4", 2), (2, "D5", 2)], 4: [(0, "G4", 1), (1, "C5", 1), (2, "G5", 2)], 5: [(0, "F5", 2), (2, "Db5", 2)],
+           6: [(0, "Eb5", 1), (1, "C5", 1), (2, "Ab4", 2)], 7: [(0, "D5", 1), (1, "G5", 3)]}
+    return _zone_track(118, prog, mel, "volcano", (0.25, 1.6, 2.6, 3800))
+
+
+# ---------------------------------------------------------------- v1.0 sfx
+def fx_levelup():
+    x = arp_notes([72, 76, 79, 84, 88, 91], 0.07, 1.1, "square", 0.45)
+    b = bell(midi(103), 1.6, .6) * 0.35
+    out = np.zeros(max(len(x), int(.4 * SR) + len(b)))
+    out[:len(x)] += x
+    out[int(.4 * SR):int(.4 * SR) + len(b)] += b
+    return out
+
+
+def fx_quest():
+    return arp_notes([79, 86], 0.12, 0.8, "square", 0.5)
+
+
+def fx_achieve():
+    x = arp_notes([67, 72, 76, 79, 84], 0.09, 1.2, "square", 0.45)
+    b = bell(midi(96), 2.0, .7) * 0.4
+    out = np.zeros(max(len(x), int(.35 * SR) + len(b)))
+    out[:len(x)] += x
+    out[int(.35 * SR):int(.35 * SR) + len(b)] += b
+    return out
+
+
+def fx_shoot():
+    dur = 0.3
+    t = t_arr(dur)
+    f = 900 - 600 * t / dur
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.3
+    x += bp(noise(dur), 1500, 6000) * 0.35
+    return x * np.exp(-t / 0.1) * env_adsr(len(t), 0.004, 0.05, 0.5, 0.1)
+
+
+def fx_warn():
+    dur = 0.6
+    t = t_arr(dur)
+    gate = (np.sin(2 * np.pi * 6 * t) > 0).astype(float)
+    x = (osc(165, dur, "saw") * 0.4 + osc(220, dur, "square") * 0.2)
+    return lp(x, 900) * gate * env_adsr(len(t), 0.01, 0.05, 0.8, 0.1)
+
+
+def fx_crit():
+    h = fx_hit(True)
+    p = bell(midi(96), 0.7, .8) * 0.35
+    out = np.zeros(max(len(h), len(p)))
+    out[:len(h)] += h
+    out[:len(p)] += p
+    return out
+
+
+def fx_zone():
+    x = bell(midi(79), 2.2, .6) * 0.5
+    y = bell(midi(86), 2.2, .5) * 0.3
+    out = np.zeros(len(x) + int(.2 * SR))
+    out[:len(x)] += x
+    out[int(.2 * SR):int(.2 * SR) + len(y)] += y
+    return out
+
+
+def fx_phase():
+    dur = 1.6
+    t = t_arr(dur)
+    out = np.zeros(int(dur * SR))
+    tk = taiko(1.0, 0.9)
+    out[:len(tk)] += tk * 1.1
+    f = 80 + 400 * (t / dur) ** 2
+    x = lp(np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.3 + osc(f * 1.5, dur, "saw") * 0.15, 2500)
+    out += x * (t / dur)
+    out += hp(noise(dur), 4000) * (t / dur) * 0.1
+    return out
+
+
+def fx_summon():
+    dur = 1.2
+    t = t_arr(dur)
+    f = 200 + 500 * (t / dur)
+    x = osc(f, dur, "saw") * 0.2 + osc(f * 1.06, dur, "saw") * 0.2
+    x = lp(x, 1800) * np.sin(np.pi * np.clip(t / dur, 0, 1)) ** 0.7
+    return x + lp(noise(dur), 2500) * np.sin(np.pi * np.clip(t / dur, 0, 1)) * 0.1
+
+
 def main():
     tmp = os.path.join(out_dir, "_wav")
     os.makedirs(tmp, exist_ok=True)
@@ -890,8 +1085,12 @@ def main():
     os.makedirs(bgm_out, exist_ok=True)
     os.makedirs(sfx_out, exist_ok=True)
 
-    tracks = {"title": track_title, "field": track_field, "boss": track_boss, "dungeon": track_dungeon}
+    tracks = {"title": track_title, "field": track_field, "boss": track_boss, "dungeon": track_dungeon,
+              "town": track_town, "crystal": track_crystal, "ruins": track_ruins, "snow": track_snow, "volcano": track_volcano}
+    only = set(filter(None, os.environ.get("ONLY", "").split(",")))
     for name, fn in tracks.items():
+        if only and name not in only:
+            continue
         print("BGM", name, flush=True)
         buf = fn()
         buf = normalize(soft_clip(buf, 1.1), 0.8)
@@ -917,10 +1116,14 @@ def main():
         "merchant": (fx_merchant, 0.15), "craft": (fx_craft, 0.08), "enchant": (fx_enchant, 0.15),
         "dismantle": (fx_dismantle, 0.05), "heal": (fx_heal, 0.12), "combo": (lambda: arp_notes([79, 84], 0.05, .35, "square", .5), 0.05),
     }
+    sfx.update({"levelup": (fx_levelup, 0.15), "quest": (fx_quest, 0.1), "achieve": (fx_achieve, 0.18), "shoot": (fx_shoot, 0.05),
+                "warn": (fx_warn, 0.05), "crit": (fx_crit, 0.08), "zone": (fx_zone, 0.2), "phase": (fx_phase, 0.18), "summon": (fx_summon, 0.15)})
     for k in range(10):
         sfx[f"skill{k}"] = ((lambda kk=k: fx_skill(kk)), 0.12)
 
     for name, (fn, wet) in sfx.items():
+        if only and name not in only:
+            continue
         st = finish_sfx(fn(), 0.78, 10, wet)
         w = os.path.join(tmp, f"sfx_{name}.wav")
         write_wav(w, st)
