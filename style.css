@@ -249,3 +249,22 @@ input[type=range]{accent-color:#e8bd68}
 .sword-card.equipped{border-color:#e8bd68!important;box-shadow:0 0 16px #e8bd6833}
 .forge-weapon-card{position:relative;padding-left:116px!important;min-height:132px;overflow:hidden}
 .forge-sword-img{position:absolute;left:12px;top:10px;width:92px;height:112px;object-fit:contain;border-radius:10px;background:radial-gradient(circle,#283b5a,#0a101a);border:1px solid #53698d;filter:drop-shadow(0 0 calc(3px + var(--evo,0)*12px) #9b79ff)}
+
+/* v1.8 — polished stylized 3D RPG presentation */
+:root{--gold:#f3ca78;--cyan:#80e9ed;--panel:rgba(10,18,31,.82);--line:rgba(174,205,231,.24);--muted:#b4c5d6}
+.glass{background:linear-gradient(145deg,rgba(17,30,48,.88),rgba(7,13,24,.84));border:1px solid rgba(193,219,242,.22);box-shadow:0 14px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(16px) saturate(1.25);border-radius:15px}
+#hud{background:linear-gradient(180deg,rgba(5,11,21,.96),rgba(5,11,21,.58) 72%,transparent);border-bottom:1px solid rgba(191,218,239,.09)}
+.brand-mark{filter:drop-shadow(0 0 9px rgba(243,202,120,.55))}.brand b{font-family:'Black Han Sans';font-weight:400;letter-spacing:1.7px;font-size:15px}
+.top-actions button{border-radius:9px;background:linear-gradient(180deg,rgba(47,66,91,.82),rgba(14,25,41,.9));border-color:rgba(164,197,225,.24);box-shadow:inset 0 1px 0 #ffffff12,0 3px 9px #0004;transition:transform .16s,border-color .16s,filter .16s}
+.top-actions button:hover{transform:translateY(-2px);filter:brightness(1.2);border-color:var(--gold);background:linear-gradient(180deg,rgba(95,77,52,.9),rgba(31,29,31,.95))}
+.stat b{font-variant-numeric:tabular-nums;text-shadow:0 1px 5px #000}.bar{height:9px;border:1px solid #ffffff1c;background:#101c2b;box-shadow:inset 0 2px 4px #0008}.bar i{box-shadow:0 0 10px currentColor}
+#left-info{background:linear-gradient(150deg,rgba(18,34,48,.86),rgba(8,17,27,.88));border:1px solid #b5d4e32b;box-shadow:0 12px 30px #0005,inset 0 1px #ffffff12;border-radius:14px}
+.skill-slot{background:linear-gradient(145deg,rgba(33,50,73,.94),rgba(8,16,28,.96));border:1px solid rgba(176,208,231,.3);box-shadow:0 8px 24px #0008,inset 0 1px #ffffff14;border-radius:12px}.skill-slot kbd{background:linear-gradient(145deg,#435d7a,#17283d);border-color:#b6d4e566;box-shadow:0 2px 6px #0008}
+.panel{background:linear-gradient(145deg,rgba(19,32,51,.98),rgba(8,14,25,.98));border:1px solid rgba(187,214,239,.3);box-shadow:0 28px 90px #000b,inset 0 1px #ffffff13;border-radius:18px}.item-card{background:linear-gradient(145deg,#ffffff0d,#ffffff05);border-color:#c2d7ed24;border-radius:13px;box-shadow:inset 0 1px #ffffff08}.item-card h3{color:#f4d38e;text-shadow:0 1px 10px #f0c56c22}
+.primary{background:linear-gradient(110deg,#c58a3d,#f4d48a 52%,#c28a3e);box-shadow:0 5px 18px #d39a4233,inset 0 1px #fff8;border-radius:10px}.primary:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#zone-banner{filter:drop-shadow(0 4px 14px #0008)}#boss-bar-wrap{padding:10px 16px 12px;background:linear-gradient(90deg,transparent,#101321bb 18%,#101321bb 82%,transparent);border-radius:12px}.boss-title{font-weight:800;letter-spacing:.08em;text-shadow:0 2px 8px #000}
+#toast{background:linear-gradient(120deg,#17263aee,#0c1525f2);border-color:#f3ca7888;box-shadow:0 8px 28px #0008,0 0 20px #f3ca7820;backdrop-filter:blur(12px)}
+#crosshair{color:#d8f7ff;text-shadow:0 0 8px #66cfff,0 1px 5px #000}
+#start-screen{background:radial-gradient(ellipse at 50% 45%,#385b76 0%,#172c43 34%,#081321 75%,#040912 100%)}
+#start-screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06101a55,transparent 35%,#03071199),repeating-linear-gradient(115deg,transparent 0 80px,#ffffff04 81px 82px)}
+@media(hover:hover){button{transition:filter .16s,transform .16s,border-color .16s}button:hover{filter:brightness(1.12)}}

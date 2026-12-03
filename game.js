@@ -31,19 +31,41 @@ currentWeapon=weaponTypes[state.weaponIndex]||weaponTypes[0]; state.weaponName=c
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91aeb8); scene.fog=new THREE.Fog(0x91aeb8,28,85);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150); camera.position.set(0,8,12);
 const isTouchDevice=('ontouchstart' in window)||navigator.maxTouchPoints>0;
-const renderer=new THREE.WebGLRenderer({antialias:!isTouchDevice, powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.5:2)); renderer.shadowMap.enabled=!isTouchDevice; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; const gameRoot=$('game-root'); renderer.domElement.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;'; gameRoot.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:!isTouchDevice, powerPreference:'high-performance'}); renderer.setPixelRatio(Math.min(devicePixelRatio,isTouchDevice?1.5:2)); renderer.shadowMap.enabled=!isTouchDevice; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.12; const gameRoot=$('game-root'); renderer.domElement.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;'; gameRoot.prepend(renderer.domElement);
 // Keep the WebGL drawing buffer aligned with the actual game viewport.
 let lastRenderWidth=0,lastRenderHeight=0,lastRenderPixelRatio=0;
 function resizeGameRenderer(){const rect=gameRoot.getBoundingClientRect();const w=Math.max(1,Math.round(rect.width)),h=Math.max(1,Math.round(rect.height));const pr=Math.min(window.devicePixelRatio||1,isTouchDevice?1.5:2);if(w===lastRenderWidth&&h===lastRenderHeight&&pr===lastRenderPixelRatio)return;lastRenderWidth=w;lastRenderHeight=h;lastRenderPixelRatio=pr;renderer.setPixelRatio(pr);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 resizeGameRenderer();
 if(typeof ResizeObserver!=='undefined'){const gameResizeObserver=new ResizeObserver(resizeGameRenderer);gameResizeObserver.observe(gameRoot);}
 window.addEventListener('resize',resizeGameRenderer,{passive:true});window.addEventListener('orientationchange',()=>requestAnimationFrame(resizeGameRenderer),{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',resizeGameRenderer,{passive:true});
-scene.add(new THREE.HemisphereLight(0xd8edff,0x344333,2)); const sun=new THREE.DirectionalLight(0xffe2b4,2.2); sun.position.set(-10,20,8); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe6f4ff,0x4a5144,2.15)); const fillLight=new THREE.DirectionalLight(0x9bc8ff,.72);fillLight.position.set(12,9,-14);scene.add(fillLight); const sun=new THREE.DirectionalLight(0xffe6bd,2.65); sun.position.set(-10,24,8); sun.castShadow=true; sun.shadow.mapSize.set(isTouchDevice?1024:2048,isTouchDevice?1024:2048);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.bias=-.00025;sun.shadow.normalBias=.025; scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),new THREE.MeshStandardMaterial({color:0x496b4e,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(150,75,0x597a5b,0x597a5b);grid.position.y=.012;grid.material.opacity=.17;grid.material.transparent=true;scene.add(grid);
 // scattered rocks, trees and glowing crystals
-for(let i=0;i<85;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.hypot(x,z)<8)continue;const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,1.5,7),new THREE.MeshStandardMaterial({color:0x59422e}));trunk.position.y=.75;tree.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(.9,2.4,7),new THREE.MeshStandardMaterial({color:[0x244c38,0x315d40,0x3d6747][i%3]}));crown.position.y=2.25;tree.add(crown);tree.position.set(x,0,z);tree.scale.setScalar(.7+Math.random()*.7);scene.add(tree);}
-const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,5,8),new THREE.MeshStandardMaterial({color:0x293c58,roughness:.7}));body.position.y=.9;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),new THREE.MeshStandardMaterial({color:0xe0b58f}));head.position.y=1.65;player.add(head);const weaponGroup=new THREE.Group();weaponGroup.position.set(.48,1.05,-.1);player.add(weaponGroup);
+for(let i=0;i<85;i++){const x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.hypot(x,z)<8)continue;const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13,.22,1.5,7),new THREE.MeshStandardMaterial({color:0x59422e}));trunk.position.y=.75;tree.add(trunk);const leafMat=new THREE.MeshStandardMaterial({color:[0x2d6546,0x397b50,0x4a8757][i%3],roughness:.88,flatShading:true});const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.92,1),leafMat);crown.position.y=2.05;tree.add(crown);const crownTop=new THREE.Mesh(new THREE.ConeGeometry(.66,1.55,7),leafMat);crownTop.position.y=2.8;tree.add(crownTop);tree.position.set(x,0,z);tree.scale.setScalar(.7+Math.random()*.7);scene.add(tree);}
+const player=new THREE.Group();scene.add(player);
+// Stylized 3D adventurer: layered armor, readable silhouette and hand-built details.
+const armorMat=new THREE.MeshPhysicalMaterial({color:0x263d59,roughness:.48,metalness:.28,clearcoat:.38,clearcoatRoughness:.35});
+const trimMat=new THREE.MeshStandardMaterial({color:0xd6ad62,metalness:.72,roughness:.28});
+const leatherMat=new THREE.MeshStandardMaterial({color:0x493126,roughness:.82});
+const skinMat=new THREE.MeshStandardMaterial({color:0xe5b992,roughness:.78});
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.58,6,10),armorMat);body.position.y=.92;body.castShadow=true;player.add(body);
+const chestPlate=new THREE.Mesh(new THREE.SphereGeometry(.39,16,12),new THREE.MeshPhysicalMaterial({color:0x54718d,metalness:.58,roughness:.3,clearcoat:.5}));chestPlate.scale.set(1,.92,.56);chestPlate.position.set(0,1.02,.19);chestPlate.castShadow=true;player.add(chestPlate);
+const chestEmblem=new THREE.Mesh(new THREE.OctahedronGeometry(.105),new THREE.MeshStandardMaterial({color:0x79e6e8,emissive:0x2d9ca9,emissiveIntensity:.75,metalness:.35}));chestEmblem.position.set(0,1.12,.405);player.add(chestEmblem);
+const belt=new THREE.Mesh(new THREE.TorusGeometry(.31,.065,7,18),leatherMat);belt.position.y=.65;belt.rotation.x=Math.PI/2;player.add(belt);
+for(const side of [-1,1]){
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),trimMat);shoulder.scale.set(1,.72,1);shoulder.position.set(side*.39,1.35,0);shoulder.castShadow=true;player.add(shoulder);
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.43,4,7),armorMat);arm.position.set(side*.43,.99,.02);arm.rotation.z=side*-.12;arm.castShadow=true;player.add(arm);
+ const glove=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),leatherMat);glove.position.set(side*.46,.69,.08);player.add(glove);
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.42,4,7),armorMat);leg.position.set(side*.17,.34,0);leg.castShadow=true;player.add(leg);
+ const boot=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.4),leatherMat);boot.position.set(side*.17,.11,.08);player.add(boot);
+}
+const head=new THREE.Mesh(new THREE.SphereGeometry(.255,16,12),skinMat);head.position.y=1.66;head.castShadow=true;player.add(head);
+const helm=new THREE.Mesh(new THREE.SphereGeometry(.29,16,10,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshStandardMaterial({color:0x344c68,metalness:.72,roughness:.26}));helm.position.y=1.76;helm.castShadow=true;player.add(helm);
+const visor=new THREE.Mesh(new THREE.BoxGeometry(.32,.055,.045),new THREE.MeshBasicMaterial({color:0x8ceaff}));visor.position.set(0,1.68,.245);player.add(visor);
+const crest=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,5),trimMat);crest.position.set(0,2.03,-.02);player.add(crest);
+const cape=new THREE.Mesh(new THREE.ConeGeometry(.42,.95,5,1,true),new THREE.MeshStandardMaterial({color:0x8b3447,roughness:.8,side:THREE.DoubleSide}));cape.position.set(0,.95,-.32);cape.rotation.x=-.18;cape.scale.set(1,.9,.35);player.add(cape);
+const weaponGroup=new THREE.Group();weaponGroup.position.set(.48,1.05,-.1);player.add(weaponGroup);
 function buildWeapon__superseded1(){weaponGroup.clear();const mat=new THREE.MeshStandardMaterial({color:currentWeapon.color,metalness:.75,roughness:.25,emissive:currentWeapon.color,emissiveIntensity:Math.min(.15+state.weaponLevel*.012,1.2)});const handle=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.65,8),new THREE.MeshStandardMaterial({color:0x4c3020}));handle.position.y=-.2;weaponGroup.add(handle);const blade=new THREE.Mesh(new THREE.BoxGeometry(.16,1.25,.09),mat);blade.position.y=.65;blade.castShadow=true;weaponGroup.add(blade);const guard=new THREE.Mesh(new THREE.BoxGeometry(.55,.09,.15),new THREE.MeshStandardMaterial({color:0xc99d50,metalness:.8}));guard.position.y=.08;weaponGroup.add(guard);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.13+state.weaponLevel*.0015),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL((state.weaponLevel*.037)%1,.85,.58),emissive:new THREE.Color().setHSL((state.weaponLevel*.037)%1,.85,.4),emissiveIntensity:1.3}));gem.position.y=1.25;weaponGroup.add(gem);weaponGroup.rotation.z=-.2;weaponGroup.scale.set(1+state.weaponLevel*.004,1+state.weaponLevel*.003,1+state.weaponLevel*.002);}
 buildWeapon();
 const enemies=[],nodes=[],effects=[];let boss=null;const enemyGeo=new THREE.SphereGeometry(.55,14,12);const enemyMat=new THREE.MeshStandardMaterial({color:0x9b594b,roughness:.8});
@@ -1208,9 +1230,9 @@ const eyeRed=new THREE.MeshBasicMaterial({color:0xff5d52}),eyeCyan=new THREE.Mes
 function mb(parent,geo,mat,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m;}
 function buildMonster(def){
   const g=new THREE.Group(),sz=def.size||1;
-  const body=new THREE.MeshStandardMaterial({color:def.color,roughness:.75,emissive:0x000000});
-  const dark=new THREE.MeshStandardMaterial({color:mixHex(def.color,0x101418,.55),roughness:.9});
-  const glow=new THREE.MeshStandardMaterial({color:def.color,emissive:def.color,emissiveIntensity:1.2,roughness:.3});
+  const body=new THREE.MeshPhysicalMaterial({color:def.color,roughness:.56,metalness:.08,clearcoat:.28,clearcoatRoughness:.42,flatShading:true});
+  const dark=new THREE.MeshStandardMaterial({color:mixHex(def.color,0x101418,.55),roughness:.82,flatShading:true});
+  const glow=new THREE.MeshStandardMaterial({color:def.color,emissive:def.color,emissiveIntensity:1.35,roughness:.28,metalness:.12});
   let main,anim=null;
   switch(def.shape){
     case 'blob':{main=mb(g,MG.sphere,body,0,.55,0,1.15,.85,1.15);mb(g,MG.sph,eyeRed,-.2,.7,.5);mb(g,MG.sph,eyeRed,.2,.7,.5);mb(g,MG.sph,glow,0,.2,0,2.4,.5,2.4);break;}
@@ -1231,6 +1253,13 @@ function buildMonster(def){
       mb(g,MG.sph,def.ranged?eyeCyan:eyeRed,-.1,1.82,.26,.8,.8,.8);mb(g,MG.sph,def.ranged?eyeCyan:eyeRed,.1,1.82,.26,.8,.8,.8);
       if(def.ranged){mb(g,MG.cyl,dark,.62,1.0,.1);mb(g,MG.sph,glow,.62,1.85,.1,1.6,1.6,1.6);mb(g,MG.cone,dark,0,2.25,0,1.6,1.3,1.6);}
       else{mb(g,MG.box,dark,.62,1.0,.25,.1,.1,.9);}}
+  }
+  // Extra silhouette language: layered crest plates, cheek guards and colored core.
+  if(def.shape!=='blob'&&def.shape!=='wisp'){
+    const accent=new THREE.MeshStandardMaterial({color:mixHex(def.color,0xffffff,.32),emissive:def.color,emissiveIntensity:.28,roughness:.38,metalness:.22});
+    for(let i=0;i<3;i++){const plate=mb(g,MG.cone,accent,0,1.18+i*.22,-.34-i*.12,1.15,1.2,1.15);plate.rotation.x=-Math.PI/2.7;}
+    for(const side of [-1,1]){const horn=mb(g,MG.cone,dark,side*.28,1.92,.02,.9,1.55,.9);horn.rotation.z=side*.42;}
+    const core=mb(g,MG.oct,glow,0,1.18,.46,.32,.42,.25);core.rotation.z=Math.PI/4;
   }
   g.scale.setScalar(sz);
   return {g,main,anim,mat:body};
@@ -1540,6 +1569,12 @@ function onBossKilled(e){
     xp=e.xp;gold=Math.round(e.goldR[0]+Math.random()*(e.goldR[1]-e.goldR[0]));
     state.zoneBossAt[e.zone]=Date.now()+BOSS_COOLDOWN_MS;state.zoneBossKills[e.zone]=(state.zoneBossKills[e.zone]||0)+1;
     addItem('빛나는 파편',3+ZONES[e.zone].tier);addItem('마력 결정',4+ZONES[e.zone].tier*2);addItem('몬스터의 정수',4+ZONES[e.zone].tier);
+    // 지역 보스 전용 희귀 재료: 일반 몬스터/채집에서는 획득할 수 없음.
+    const bossMaterial={
+      forest:['고대 수액',.22], crystal:['심연 수정핵',.08],
+      ruins:['고대 수호핵',.07], snow:['빙결 핵',.09], volcano:['화염 핵',.09]
+    }[e.zone];
+    if(bossMaterial&&Math.random()<bossMaterial[1]){addItem(bossMaterial[0],1);toast(`지역 보스 희귀 전리품 획득: ${bossMaterial[0]} ×1`);}
     if(Math.random()<.6)unlockRandomSword();
   }else if(e.isDungeon){xp=0;gold=0;}                     // finishDungeon pays the dungeon rewards
   else{const c=state.bossCycle||0;xp=300+c*180;gold=0;}
@@ -2394,3 +2429,118 @@ useSkill=function(key){
     return result;
   };
 }
+
+
+// =====================================================================================
+// v1.9 — MONSTER CODEX, ACCESSORIES, ENDLESS DUNGEON & ACHIEVEMENTS
+// =====================================================================================
+state.monsterBook ??= {};
+state.accessoryBag ??= [];
+state.accessorySlots ??= {ring:null, necklace:null, bracelet:null};
+state.endless ??= {active:false, floor:0, remaining:0, best:0, zone:'forest'};
+state.achievementFlags ??= {};
+state.endlessRewardClaimed ??= 0;
+
+const ACCESSORIES = [
+  {id:'ring_power',name:'용맹의 반지',slot:'ring',rarity:'희귀',desc:'공격 피해 +8%',damage:0.08,def:0},
+  {id:'ring_crit',name:'정밀의 반지',slot:'ring',rarity:'영웅',desc:'공격 피해 +12%',damage:0.12,def:0},
+  {id:'neck_guard',name:'수호자의 목걸이',slot:'necklace',rarity:'희귀',desc:'받는 피해 -10%',damage:0,def:0.10},
+  {id:'neck_ancient',name:'고대 군주의 목걸이',slot:'necklace',rarity:'전설',desc:'공격 피해 +10%, 받는 피해 -8%',damage:0.10,def:0.08},
+  {id:'bracelet_vital',name:'생명의 팔찌',slot:'bracelet',rarity:'희귀',desc:'최대 체력 +20',damage:0,def:0,hp:20},
+  {id:'bracelet_void',name:'공허의 팔찌',slot:'bracelet',rarity:'전설',desc:'공격 피해 +15%',damage:0.15,def:0}
+];
+function accessoryById(id){return ACCESSORIES.find(a=>a.id===id);}
+function accessoryTotals(){
+  const equipped=Object.values(state.accessorySlots||{}).map(accessoryById).filter(Boolean);
+  return {damage:equipped.reduce((n,a)=>n+(a.damage||0),0),def:equipped.reduce((n,a)=>n+(a.def||0),0),hp:equipped.reduce((n,a)=>n+(a.hp||0),0)};
+}
+function accessoryPanel(){
+  const c=$('panel-content'),slots=[['ring','반지'],['necklace','목걸이'],['bracelet','팔찌']];
+  const owned=state.accessoryBag||[];
+  c.innerHTML=`<h2>장신구</h2><p class="sub">몬스터와 보스에게서 장신구를 획득하고 슬롯에 장착하세요.</p>
+  <div class="panel-grid">${slots.map(([k,label])=>{const a=accessoryById(state.accessorySlots[k]);return `<div class="item-card"><h3>${label}</h3><b>${a?a.name:'비어 있음'}</b><p>${a?a.desc:'장신구를 장착할 수 있습니다.'}</p><button data-acc-unequip="${k}" ${a?'':'disabled'}>해제</button></div>`}).join('')}</div>
+  <div class="item-card"><h3>장착 효과</h3><div class="rowline"><span>공격 피해 증가</span><b>+${Math.round(accessoryTotals().damage*100)}%</b></div><div class="rowline"><span>피해 감소</span><b>${Math.round(accessoryTotals().def*100)}%</b></div><div class="rowline"><span>추가 최대 체력</span><b>+${accessoryTotals().hp}</b></div></div>
+  <h3>보유 장신구 (${owned.length})</h3><div class="panel-grid">${owned.length?owned.map((id,i)=>{const a=accessoryById(id);return a?`<div class="item-card"><small>${a.rarity} · ${a.slot==='ring'?'반지':a.slot==='necklace'?'목걸이':'팔찌'}</small><h3>${a.name}</h3><p>${a.desc}</p><button data-acc-equip="${i}">장착</button></div>`:''}).join(''):'<p class="sub">아직 획득한 장신구가 없습니다. 정예 몬스터와 보스를 사냥해 보세요.</p>'}</div>`;
+  c.querySelectorAll('[data-acc-equip]').forEach(b=>b.onclick=()=>{const a=accessoryById(state.accessoryBag[Number(b.dataset.accEquip)]);if(!a)return;state.accessorySlots[a.slot]=a.id;save();accessoryPanel();toast(`${a.name} 장착 완료`);});
+  c.querySelectorAll('[data-acc-unequip]').forEach(b=>b.onclick=()=>{state.accessorySlots[b.dataset.accUnequip]=null;save();accessoryPanel();});
+}
+function monsterCodexPanel(){
+  const c=$('panel-content'), rows=Object.entries(state.monsterBook||{}), totalKnown=rows.length;
+  c.innerHTML=`<h2>몬스터 도감</h2><p class="sub">직접 처치한 몬스터가 기록됩니다. 발견 ${totalKnown}종</p>
+  <div class="item-card"><h3>도감 진행도</h3><div class="rowline"><span>등록 몬스터</span><b>${totalKnown}종</b></div><div class="rowline"><span>총 처치 수</span><b>${rows.reduce((n,[,v])=>n+(v.kills||0),0)}회</b></div></div>
+  <div class="panel-grid">${rows.length?rows.sort((a,b)=>a[1].name.localeCompare(b[1].name,'ko')).map(([id,v])=>`<div class="item-card"><small>${v.boss?'보스':v.elite?'정예':'일반'} · ${v.zoneName||'미확인 지역'}</small><h3>${v.name}</h3><div class="rowline"><span>처치 횟수</span><b>${v.kills}</b></div><p>${v.boss?'강력한 지역의 지배자':v.elite?'희귀하게 출현하는 강력한 개체':'탐험 중 만날 수 있는 몬스터'}</p></div>`).join(''):'<p class="sub">아직 발견한 몬스터가 없습니다. 필드에서 몬스터를 처치해 보세요.</p>'}</div>`;
+}
+const ACHIEVEMENTS=[
+  {id:'first_kill',name:'첫 사냥',desc:'몬스터 1마리 처치',goal:1,metric:'kills',reward:100},
+  {id:'slayer_50',name:'숙련된 사냥꾼',desc:'몬스터 50마리 처치',goal:50,metric:'kills',reward:500},
+  {id:'boss_5',name:'보스 사냥꾼',desc:'보스 5마리 처치',goal:5,metric:'bossKills',reward:1200},
+  {id:'gather_30',name:'숲의 채집가',desc:'자원 30회 채집',goal:30,metric:'gathers',reward:350},
+  {id:'enhance_25',name:'한계를 넘어',desc:'무기 강화 +25 달성',goal:25,metric:'weaponLevel',reward:500},
+  {id:'enhance_100',name:'전설의 대장장이',desc:'무기 강화 +100 달성',goal:100,metric:'weaponLevel',reward:2500},
+  {id:'dungeon_5',name:'탐험가',desc:'던전 5회 공략',goal:5,metric:'dungeonClears',reward:900},
+  {id:'endless_10',name:'심연 도전자',desc:'무한 던전 10층 도달',goal:10,metric:'endlessBest',reward:1500}
+];
+function achievementValue(metric){return metric==='endlessBest'?state.endless.best||0:state[metric]||0;}
+function checkAchievements(){
+  state.achievementFlags??={};
+  for(const a of ACHIEVEMENTS){if(!state.achievementFlags[a.id]&&achievementValue(a.metric)>=a.goal){state.achievementFlags[a.id]=true;state.gold+=a.reward;state.goldEarned=(state.goldEarned||0)+a.reward;toast(`업적 달성: ${a.name} · +${a.reward}G`);audio.sfx('quest');}}
+}
+function achievementPanel(){
+  const c=$('panel-content');
+  c.innerHTML=`<h2>업적</h2><p class="sub">모험 중 달성한 기록에 따라 골드 보상을 획득합니다.</p><div class="item-card"><div class="rowline"><span>달성 업적</span><b>${ACHIEVEMENTS.filter(a=>state.achievementFlags?.[a.id]).length} / ${ACHIEVEMENTS.length}</b></div></div><div class="panel-grid">${ACHIEVEMENTS.map(a=>{const val=achievementValue(a.metric),done=!!state.achievementFlags?.[a.id];return `<div class="item-card ${done?'':'locked'}"><small>${done?'달성 완료':'도전 중'}</small><h3>${a.name}</h3><p>${a.desc}</p><div class="rowline"><span>진행도</span><b>${Math.min(val,a.goal)} / ${a.goal}</b></div><div class="rowline"><span>보상</span><b>${a.reward} G</b></div></div>`}).join('')}</div>`;
+}
+function spawnEndlessWave(){
+  const en=state.endless;if(!en.active)return;
+  if(en.floor%5===0 && typeof spawnZoneBoss==='function' && !boss){
+    en.remaining=1;spawnZoneBoss(en.zone);if(boss)boss.endlessFloor=en.floor;
+    toast(`무한 던전 ${en.floor}층 · 층 보스 등장`);return;
+  }
+  const z=ZONES[en.zone]||ZONES.forest,defs=DEFS_BY_ZONE[en.zone]||DEFS_BY_ZONE.forest;
+  en.remaining=Math.min(3+Math.floor(en.floor/2),8);
+  for(let i=0;i<en.remaining;i++){
+    const a=Math.random()*Math.PI*2,r=7+Math.random()*5;
+    const def=defs[Math.floor(Math.random()*defs.length)];
+    const e=spawnMonsterAt(player.position.x+Math.cos(a)*r,player.position.z+Math.sin(a)*r,def.id);
+    if(e&&!e.dummy){const scale=1+Math.max(0,en.floor-1)*.13;e.hp=Math.round(e.hp*scale);e.maxHp=e.hp;e.attack=Math.round(e.attack*scale);e.endlessFloor=en.floor;e.goldR=e.goldR.map(v=>Math.round(v*scale));}
+  }
+  toast(`무한 던전 ${en.floor}층 · 몬스터 ${en.remaining}마리 출현`);
+}
+function endlessPanel(){
+  const c=$('panel-content'),en=state.endless;
+  c.innerHTML=`<h2>무한 던전</h2><p class="sub">층이 올라갈수록 몬스터가 강해집니다. 전투를 계속해 최고 기록을 갱신하세요.</p>
+  <div class="item-card"><div class="rowline"><span>현재 층</span><b>${en.active?en.floor+'층':'입장 전'}</b></div><div class="rowline"><span>최고 기록</span><b>${en.best||0}층</b></div><div class="rowline"><span>진행 상태</span><b>${en.active?'도전 중':'대기 중'}</b></div></div>
+  <p>5층마다 강력한 보스가 등장합니다. 층을 클리어하면 골드와 재료를 획득합니다.</p>
+  <button class="primary" id="endless-start" ${en.active?'disabled':''}>도전 시작</button> <button id="endless-exit" ${en.active?'':'disabled'}>도전 포기</button>`;
+  c.querySelector('#endless-start')?.addEventListener('click',()=>{if(!state.started){toast('먼저 모험을 시작하세요.');return;}if(state.dungeonActive||currentRoom){toast('현재 장소에서는 무한 던전에 입장할 수 없습니다.');return;}en.active=true;en.floor=Math.max(1,(en.best||0)+1);en.zone=zoneAt(player.position.x,player.position.z)||'forest';if(en.zone==='town')en.zone='forest';en.remaining=0;save();spawnEndlessWave();endlessPanel();});
+  c.querySelector('#endless-exit')?.addEventListener('click',()=>{en.active=false;en.remaining=0;save();endlessPanel();toast('무한 던전 도전을 종료했습니다.');});
+}
+function registerMonsterKill(e){
+  state.monsterBook??={};const id=e.id||e.name||'unknown',old=state.monsterBook[id]||{name:e.name||'알 수 없는 몬스터',kills:0,boss:!!e.boss,elite:!!e.elite,zone:e.zone||'forest',zoneName:ZONES[e.zone]?.name||'미확인 지역'};
+  old.kills++;old.boss=old.boss||!!e.boss;old.elite=old.elite||!!e.elite;state.monsterBook[id]=old;
+  if(Math.random()<(e.boss?.65:e.elite?.12:.018)){
+    const candidates=ACCESSORIES.filter(a=>!state.accessoryBag.includes(a.id));
+    if(candidates.length){const a=candidates[Math.floor(Math.random()*candidates.length)];state.accessoryBag.push(a.id);toast(`장신구 획득: ${a.name}`);audio.sfx('chest');}
+  }
+  if(!e.boss&&state.endless?.active&&e.endlessFloor){state.endless.remaining=Math.max(0,state.endless.remaining-1);if(state.endless.remaining===0){const en=state.endless;en.best=Math.max(en.best,en.floor);state.gold+=Math.round(120+en.floor*45);addItem('마력 결정',Math.max(1,Math.floor(en.floor/3)));if(en.floor%5===0){addItem('빛나는 파편',1+Math.floor(en.floor/5));}en.floor++;checkAchievements();save();setTimeout(()=>{if(en.active)spawnEndlessWave();},1300);}}
+  checkAchievements();save();
+}
+const v19PrevEnemyKilled=onEnemyKilled;
+onEnemyKilled=function(e){v19PrevEnemyKilled(e);if(!e?.boss)registerMonsterKill(e);};
+const v19PrevBossKilled=onBossKilled;
+onBossKilled=function(e){v19PrevBossKilled(e);registerMonsterKill(e);if(state.endless?.active&&e.endlessFloor){state.endless.remaining=0;state.endless.best=Math.max(state.endless.best,state.endless.floor);state.endless.floor++;checkAchievements();save();setTimeout(()=>{if(state.endless.active)spawnEndlessWave();},1400);}};
+const v19PrevDamageEnemy=damageEnemy;
+damageEnemy=function(e,amount){const t=accessoryTotals();return v19PrevDamageEnemy.call(this,e,Math.round(amount*(1+t.damage)));};
+const v19PrevHurtPlayer=hurtPlayer;
+hurtPlayer=function(raw,label){const t=accessoryTotals();return v19PrevHurtPlayer.call(this,Math.round(raw*(1-t.def)),label);};
+const v19PrevOpenPanel=openPanel;
+openPanel=function(name){
+  if(name==='monsterbook'){monsterCodexPanel();$('panel-backdrop').classList.remove('hidden');return;}
+  if(name==='accessories'){accessoryPanel();$('panel-backdrop').classList.remove('hidden');return;}
+  if(name==='endless'){endlessPanel();$('panel-backdrop').classList.remove('hidden');return;}
+  if(name==='achievements'){achievementPanel();$('panel-backdrop').classList.remove('hidden');return;}
+  return v19PrevOpenPanel(name);
+};
+addNavButton('몬스터 도감','monsterbook');
+addNavButton('장신구','accessories');
+addNavButton('무한 던전','endless');
+addNavButton('업적','achievements');
