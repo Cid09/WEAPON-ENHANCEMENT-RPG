@@ -1,4 +1,4 @@
-// Weapon Evolution RPG — audio manager (v0.9)
+// Weapon Evolution RPG — audio manager (v1.0)
 // BGM / SFX are original synthesized files in ./audio (see tools/synth_audio.py).
 // Web Audio API only: no external libraries. The context is created on the first
 // user gesture (browser autoplay policy), so calls before that are remembered, not lost.
@@ -10,22 +10,28 @@ const BGM_FILES = {
   title: 'bgm/title.mp3',
   field: 'bgm/field.mp3',
   boss: 'bgm/boss.mp3',
-  dungeon: 'bgm/dungeon.mp3'
+  dungeon: 'bgm/dungeon.mp3',
+  town: 'bgm/town.mp3',
+  crystal: 'bgm/crystal.mp3',
+  ruins: 'bgm/ruins.mp3',
+  snow: 'bgm/snow.mp3',
+  volcano: 'bgm/volcano.mp3'
 };
 // Per-track trim so every loop sits at a similar perceived loudness.
-const BGM_TRIM = { title: 0.9, field: 0.85, boss: 0.68, dungeon: 0.85 };
+const BGM_TRIM = { title: 0.9, field: 0.85, boss: 0.68, dungeon: 0.85, town: 0.85, crystal: 0.8, ruins: 0.85, snow: 0.85, volcano: 0.72 };
 
 const SFX_NAMES = [
   'swing1', 'swing2', 'swing3', 'hit', 'hit_heavy', 'slash_hit', 'enemy_die', 'player_hurt', 'boss_slam', 'player_down',
   'dodge', 'step', 'gather', 'chest', 'coin', 'buy', 'ui_click', 'panel_open', 'panel_close', 'error', 'equip',
   'enhance_start', 'enhance_success', 'enhance_fail', 'protect', 'evolution', 'evolution_final', 'victory', 'sword_get',
   'boss_appear', 'portal', 'wave_clear', 'dungeon_clear', 'merchant', 'craft', 'enchant', 'dismantle', 'heal', 'combo',
-  'skill0', 'skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6', 'skill7', 'skill8', 'skill9'
+  'skill0', 'skill1', 'skill2', 'skill3', 'skill4', 'skill5', 'skill6', 'skill7', 'skill8', 'skill9',
+  'levelup', 'quest', 'achieve', 'shoot', 'warn', 'crit', 'zone', 'phase', 'summon'
 ];
 // Relative loudness per effect (frequent sounds are kept low so they never get tiring).
-const SFX_MIX = { step: 0.35, ui_click: 0.5, panel_close: 0.6, hit: 0.85, swing1: 0.7, swing2: 0.7, swing3: 0.7, player_hurt: 0.9, enemy_die: 0.8 };
+const SFX_MIX = { step: 0.35, ui_click: 0.5, panel_close: 0.6, hit: 0.85, swing1: 0.7, swing2: 0.7, swing3: 0.7, player_hurt: 0.9, enemy_die: 0.8, shoot: 0.6, crit: 0.85, zone: 0.7 };
 // Minimum gap (ms) between two plays of the same effect.
-const SFX_GAP = { step: 90, hit: 55, hit_heavy: 55, slash_hit: 55, ui_click: 40, player_hurt: 140, error: 220, swing1: 70, swing2: 70, swing3: 70, enemy_die: 70 };
+const SFX_GAP = { step: 90, hit: 55, hit_heavy: 55, slash_hit: 55, ui_click: 40, player_hurt: 140, error: 220, swing1: 70, swing2: 70, swing3: 70, enemy_die: 70, shoot: 80, crit: 60, warn: 300, zone: 800 };
 const MAX_VOICES = 28;
 
 function loadPrefs() {

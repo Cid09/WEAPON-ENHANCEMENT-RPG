@@ -9,8 +9,9 @@
 <body>
   <div id="game-root">
     <div id="hud">
-      <div class="brand"><span class="brand-mark">⚔</span><div><b>WEAPON EVOLUTION</b><small>3D ACTION RPG · V0.9 SOUND EDITION</small></div></div>
+      <div class="brand"><span class="brand-mark">⚔</span><div><b>WEAPON EVOLUTION</b><small>3D ACTION RPG · V1.3 WORLD EDITION</small></div></div>
       <div class="hud-stats">
+        <div class="stat"><b id="lv-text">Lv.1</b><div class="bar xp"><i id="xp-bar"></i></div></div>
         <div class="stat"><span>HP</span><div class="bar"><i id="hp-bar"></i></div><b id="hp-text">100 / 100</b></div>
         <div class="stat"><span>골드</span><b id="gold-text">0 G</b></div>
         <div class="stat"><span>무기</span><b id="weapon-text">초보자의 검 +0</b></div>
@@ -20,12 +21,13 @@
 
     <div id="left-info" class="glass"><b>탐험 안내</b><p>숲의 몬스터를 처치하고 재료를 모아 무기를 강화하세요.</p><div class="mini-row"><span>처치</span><b id="kill-count">0</b></div><div class="mini-row"><span>채집</span><b id="gather-count">0</b></div><div class="mini-row"><span>다음 상인</span><b id="merchant-timer">90초</b></div></div>
 
+    <div id="zone-banner"></div><div id="hurt-flash"></div><div id="fx-layer"></div>
     <div id="crosshair">＋</div>
     <div id="toast"></div>
     <div id="boss-bar-wrap" class="hidden"><div class="boss-title">숲의 수호자 · 보스</div><div class="bar boss-bar"><i id="boss-bar"></i></div></div>
 
     <div id="bottom-hud">
-      <div class="controls glass"><b>조작법</b><span>WASD 이동 · 마우스 클릭 공격</span><span>Q / E / R 스킬 · Space 회피 · F 상호작용</span></div>
+      <div class="controls glass"><b>조작법</b><span>WASD 이동 · 클릭(꾹 누르면 연속) 공격 · B 귀환</span><span>Q / E / R 스킬 · Space 회피 · F 상호작용</span></div>
       <div class="skillbar"><div class="skill-slot"><kbd>Q</kbd><b>검기</b><small id="q-cd">준비</small></div><div class="skill-slot"><kbd>E</kbd><b>회전 베기</b><small id="e-cd">준비</small></div><div class="skill-slot"><kbd>R</kbd><b>폭발 강타</b><small id="r-cd">준비</small></div><div class="skill-slot dodge"><kbd>SPACE</kbd><b>회피</b></div></div>
     </div>
 
