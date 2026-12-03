@@ -1304,8 +1304,11 @@ function tickSpawns(dt){
 let shakeT=0,shakeAmp=0;
 function shake(amp=.1,t=.15){if(amp>=shakeAmp||shakeT<=0){shakeAmp=amp;shakeT=t;}}
 {const rr=renderer.render.bind(renderer);
+ let lastShakeFrame=performance.now();
  renderer.render=function(sc,cam){
-   if(shakeT>0){const k=shakeAmp*Math.min(1,shakeT/.1),ox=(Math.random()-.5)*2*k,oy=(Math.random()-.5)*2*k;cam.position.x+=ox;cam.position.y+=oy;rr(sc,cam);cam.position.x-=ox;cam.position.y-=oy;}
+   const now=performance.now(),shakeDt=Math.min(.05,Math.max(0,(now-lastShakeFrame)/1000));
+   lastShakeFrame=now;
+   if(shakeT>0){const k=shakeAmp*Math.min(1,shakeT/.1),ox=(Math.random()-.5)*2*k,oy=(Math.random()-.5)*2*k;cam.position.x+=ox;cam.position.y+=oy;rr(sc,cam);cam.position.x-=ox;cam.position.y-=oy;shakeT=Math.max(0,shakeT-shakeDt);if(shakeT===0)shakeAmp=0;}
    else rr(sc,cam);};}
 const _v=new THREE.Vector3();
 function popDamage(pos,val,kind='normal'){
