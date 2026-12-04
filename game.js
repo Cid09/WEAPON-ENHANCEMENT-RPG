@@ -676,22 +676,37 @@ function transferIntroSwordToPlayer(){
   const dx=targetX-innerWidth/2;
   const dy=targetY-innerHeight*.46;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let transitionFinished=false;
   const finish=()=>{
+    if(transitionFinished)return;
+    transitionFinished=true;
     introRoot.classList.add('intro-exit');
-    originalStartButtonHandler?.();
+    // Never let a failed/paused visual animation trap the player on the title screen.
+    setTimeout(()=>introRoot.classList.add('hidden'),850);
   };
   if(!wrap||reduced){finish();return;}
-  const flight=wrap.animate([
-    {transform:'translate(-50%,-50%) rotate(32deg) scale(1)',opacity:1,filter:'drop-shadow(0 0 22px rgba(119,222,255,.55))'},
-    {transform:`translate(calc(-50% + ${dx*.72}px),calc(-50% + ${dy*.72}px)) rotate(8deg) scale(.24)`,opacity:1,filter:'drop-shadow(0 0 34px rgba(190,245,255,.95))',offset:.78},
-    {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(0deg) scale(.075)`,opacity:0,filter:'drop-shadow(0 0 5px rgba(190,245,255,0))'}
-  ],{duration:1050,easing:'cubic-bezier(.18,.72,.22,1)',fill:'forwards'});
-  flight.onfinish=finish;
+  try{
+    const flight=wrap.animate([
+      {transform:'translate(-50%,-50%) rotate(32deg) scale(1)',opacity:1,filter:'drop-shadow(0 0 22px rgba(119,222,255,.55))'},
+      {transform:`translate(calc(-50% + ${dx*.72}px),calc(-50% + ${dy*.72}px)) rotate(8deg) scale(.24)`,opacity:1,filter:'drop-shadow(0 0 34px rgba(190,245,255,.95))',offset:.78},
+      {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(0deg) scale(.075)`,opacity:0,filter:'drop-shadow(0 0 5px rgba(190,245,255,0))'}
+    ],{duration:1050,easing:'cubic-bezier(.18,.72,.22,1)',fill:'forwards'});
+    flight.onfinish=finish;
+    flight.oncancel=finish;
+    // Fallback for browsers that suspend or fail to dispatch animation completion.
+    setTimeout(finish,1250);
+  }catch(error){
+    console.warn('Intro sword transition skipped:',error);
+    finish();
+  }
 }
 $('start-btn').onclick=()=>{
+  if(state.started)return;
   if(introSoundOn)playIntroTone();
   if(!introFinished)finishIntro();
-  // Let the SVG sword fly into the already-rendered 3D weapon, then reveal the world.
+  // Start gameplay immediately; the sword hand-off is visual only and cannot block entry.
+  state.started=true;
+  toast('모험을 시작합니다. 몬스터를 처치해 보세요!');
   transferIntroSwordToPlayer();
 };
 
