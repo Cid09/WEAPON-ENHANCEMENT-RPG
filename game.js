@@ -676,37 +676,22 @@ function transferIntroSwordToPlayer(){
   const dx=targetX-innerWidth/2;
   const dy=targetY-innerHeight*.46;
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let transitionFinished=false;
   const finish=()=>{
-    if(transitionFinished)return;
-    transitionFinished=true;
     introRoot.classList.add('intro-exit');
-    // Never let a failed/paused visual animation trap the player on the title screen.
-    setTimeout(()=>introRoot.classList.add('hidden'),850);
+    originalStartButtonHandler?.();
   };
   if(!wrap||reduced){finish();return;}
-  try{
-    const flight=wrap.animate([
-      {transform:'translate(-50%,-50%) rotate(32deg) scale(1)',opacity:1,filter:'drop-shadow(0 0 22px rgba(119,222,255,.55))'},
-      {transform:`translate(calc(-50% + ${dx*.72}px),calc(-50% + ${dy*.72}px)) rotate(8deg) scale(.24)`,opacity:1,filter:'drop-shadow(0 0 34px rgba(190,245,255,.95))',offset:.78},
-      {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(0deg) scale(.075)`,opacity:0,filter:'drop-shadow(0 0 5px rgba(190,245,255,0))'}
-    ],{duration:1050,easing:'cubic-bezier(.18,.72,.22,1)',fill:'forwards'});
-    flight.onfinish=finish;
-    flight.oncancel=finish;
-    // Fallback for browsers that suspend or fail to dispatch animation completion.
-    setTimeout(finish,1250);
-  }catch(error){
-    console.warn('Intro sword transition skipped:',error);
-    finish();
-  }
+  const flight=wrap.animate([
+    {transform:'translate(-50%,-50%) rotate(32deg) scale(1)',opacity:1,filter:'drop-shadow(0 0 22px rgba(119,222,255,.55))'},
+    {transform:`translate(calc(-50% + ${dx*.72}px),calc(-50% + ${dy*.72}px)) rotate(8deg) scale(.24)`,opacity:1,filter:'drop-shadow(0 0 34px rgba(190,245,255,.95))',offset:.78},
+    {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(0deg) scale(.075)`,opacity:0,filter:'drop-shadow(0 0 5px rgba(190,245,255,0))'}
+  ],{duration:1050,easing:'cubic-bezier(.18,.72,.22,1)',fill:'forwards'});
+  flight.onfinish=finish;
 }
 $('start-btn').onclick=()=>{
-  if(state.started)return;
   if(introSoundOn)playIntroTone();
   if(!introFinished)finishIntro();
-  // Start gameplay immediately; the sword hand-off is visual only and cannot block entry.
-  state.started=true;
-  toast('모험을 시작합니다. 몬스터를 처치해 보세요!');
+  // Let the SVG sword fly into the already-rendered 3D weapon, then reveal the world.
   transferIntroSwordToPlayer();
 };
 
@@ -1775,7 +1760,7 @@ const ACH=[
   ['서리를 녹이다','이슬린 처치',STAT.zb('snow'),1,6000],['용암의 지배자','이그니스 처치',STAT.zb('volcano'),1,15000],['부자','누적 골드 100,000G',STAT.gold,100000,5000]
 ].map((a,i)=>({id:'a'+i,name:a[0],desc:a[1],get:a[2],goal:a[3],gold:a[4]}));
 let achClock=0;
-function checkAchievements(dt){
+function checkQuestAchievements(dt){
   achClock-=dt;if(achClock>0)return;achClock=1.2;ensureDaily();
   for(const a of ACH){if(state.achDone[a.id])continue;if(a.get()>=a.goal){state.achDone[a.id]=true;state.gold+=a.gold;state.goldEarned+=a.gold;
     toast(`🏆 업적 달성: ${a.name} (+${a.gold}G)`);audio.sfx('achieve');save();}}
@@ -1860,7 +1845,7 @@ function updateTracker(){
 const v1PrevTick2=tickExpandedWorld;
 tickExpandedWorld=function(dt){
   v1PrevTick2(dt);
-  checkAchievements(dt);
+  checkQuestAchievements(dt);
   hudClock-=dt;if(hudClock<=0){hudClock=.5;updateTracker();}
   mmClock-=dt;if(mmClock<=0){mmClock=.12;drawMinimap();}
 };
