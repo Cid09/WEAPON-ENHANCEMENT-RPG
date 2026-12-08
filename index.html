@@ -79,6 +79,24 @@
       <div class="intro-version">WEAPON EVOLUTION RPG <span>·</span> WEB EDITION</div>
     </div>
   </div>
+  <script>
+  (function(){
+    var box=null,seen={};
+    function show(msg){
+      if(seen[msg])return;seen[msg]=1;
+      if(!box){box=document.createElement('div');
+        box.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:38vh;overflow:auto;background:rgba(120,10,20,.92);color:#fff;font:12px/1.45 monospace;padding:8px 10px;border-radius:8px;white-space:pre-wrap';
+        var b=document.createElement('button');b.textContent='닫기 ✕';b.style.cssText='float:right;margin-left:8px';b.onclick=function(){box.remove();box=null;};
+        box.appendChild(b);var t=document.createElement('div');t.id='err-text';box.appendChild(t);
+        document.body.appendChild(box);}
+      var t2=box.querySelector('#err-text');t2.textContent+=(t2.textContent?'\n\n':'')+'오류: '+msg;
+    }
+    window.__reportError=function(e){show((e&&e.stack?e.stack:String(e)).split('\n').slice(0,4).join('\n'));};
+    window.addEventListener('error',function(ev){show((ev.message||'error')+(ev.filename?' @'+ev.filename.split('/').pop()+':'+ev.lineno:''));});
+    window.addEventListener('unhandledrejection',function(ev){window.__reportError(ev.reason);});
+    setTimeout(function(){if(!window.__gameBooted)show('game.js가 시작되지 않았습니다 (three.js CDN 로드 실패 또는 스크립트 오류). 인터넷 연결을 확인하세요.');},6000);
+  })();
+  </script>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
   </script>

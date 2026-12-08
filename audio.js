@@ -15,10 +15,15 @@ const BGM_FILES = {
   crystal: 'bgm/crystal.mp3',
   ruins: 'bgm/ruins.mp3',
   snow: 'bgm/snow.mp3',
-  volcano: 'bgm/volcano.mp3'
+  volcano: 'bgm/volcano.mp3',
+  desert: 'bgm/desert.mp3',
+  swamp: 'bgm/swamp.mp3',
+  temple: 'bgm/temple.mp3',
+  sky: 'bgm/sky.mp3',
+  abyss: 'bgm/abyss.mp3'
 };
 // Per-track trim so every loop sits at a similar perceived loudness.
-const BGM_TRIM = { title: 0.9, field: 0.85, boss: 0.68, dungeon: 0.85, town: 0.85, crystal: 0.8, ruins: 0.85, snow: 0.85, volcano: 0.72 };
+const BGM_TRIM = { title: 0.9, field: 0.85, boss: 0.68, dungeon: 0.85, town: 0.85, crystal: 0.8, ruins: 0.85, snow: 0.85, volcano: 0.72, desert: 0.82, swamp: 0.82, temple: 0.82, sky: 0.82, abyss: 0.78 };
 
 const SFX_NAMES = [
   'swing1', 'swing2', 'swing3', 'hit', 'hit_heavy', 'slash_hit', 'enemy_die', 'player_hurt', 'boss_slam', 'player_down',

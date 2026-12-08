@@ -268,3 +268,19 @@ input[type=range]{accent-color:#e8bd68}
 #start-screen{background:radial-gradient(ellipse at 50% 45%,#385b76 0%,#172c43 34%,#081321 75%,#040912 100%)}
 #start-screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#06101a55,transparent 35%,#03071199),repeating-linear-gradient(115deg,transparent 0 80px,#ffffff04 81px 82px)}
 @media(hover:hover){button{transition:filter .16s,transform .16s,border-color .16s}button:hover{filter:brightness(1.12)}}
+
+/* v2.1 camera rotate buttons */
+.cam-btn{position:absolute;z-index:5;right:14px;top:200px;width:46px;height:46px;border-radius:50%;font-size:22px;line-height:1;padding:0;background:#0d1420cc;color:#f3e2b0;border:2px solid #c9a158;box-shadow:0 4px 14px #000a;touch-action:none;user-select:none;-webkit-user-select:none}
+#cam-left{right:68px}
+.cam-btn:active{background:#2b3a55}
+@media(max-width:760px),(max-height:520px){.cam-btn{top:120px;width:42px;height:42px;right:8px}#cam-left{right:56px}}
+
+/* v2.2 카메라는 스와이프로 회전: 회전 버튼 숨김 */
+.cam-btn{display:none!important}
+
+/* v2.5 armor sets / forge tabs */
+.arm-tabs{display:flex;gap:8px}.arm-tabs button{flex:1;padding:9px 6px;border-radius:10px;border:1px solid #3d5278;background:linear-gradient(180deg,#223048,#141c2b);color:#cfe0f0;font-weight:700}
+.arm-tabs button.on{border-color:#e8bd68;color:#ffe9b0;box-shadow:0 0 0 1px #e8bd6866 inset}
+.aset-chips,.arm-list{display:flex;flex-wrap:wrap;gap:6px}
+.aset{border:1px solid var(--c,#3d5278);background:linear-gradient(180deg,#1c2638,#111826);color:#dfe9f4;border-radius:999px;padding:6px 12px;font-size:13px}
+.aset small{margin-left:6px;opacity:.75}.aset.on{background:var(--c,#3d5278);color:#10131a;font-weight:800}.aset.on small{opacity:.85}
