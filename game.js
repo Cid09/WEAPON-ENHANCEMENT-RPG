@@ -251,7 +251,7 @@ addEnemy=addEnemyV3;
 // Weapon swing animation is driven by the render loop, not a one-frame snap.
 let swingClock=0, swingWeapon=0, lastSwingAt=0;
 const originalAttack=attack;
-function attackV3(){if(!state.started||performance.now()-lastSwingAt<320)return;lastSwingAt=performance.now();originalAttack();swingClock=.28;swingWeapon=0;}
+function attackV3(){if(!state.started||performance.now()-lastSwingAt<swingCd())return;lastSwingAt=performance.now();originalAttack();swingClock=.28;swingWeapon=0;}
 attack=attackV3;
 function tickCombatVisuals(dt){
   if(swingClock>0){swingClock=Math.max(0,swingClock-dt);const t=1-swingClock/.28;const wave=Math.sin(t*Math.PI);weaponGroup.rotation.x=-wave*1.05;weaponGroup.rotation.z=-.2+wave*.32;}
@@ -408,7 +408,7 @@ function useSkill(key){
 
 const armorRecipes=[
  {name:'수호자의 투구',slot:'머리',effect:'최대 체력 +20',hp:20,def:1,req:{'철광석':8,'가죽':3}},
- {name:'광전사의 갑옷',slot:'상의',effect:'공격력 +12%',atk:1.12,def:2,req:{'철광석':14,'몬스터의 정수':4}},
+ {name:'광전사의 갑옷',slot:'상의',effect:'공격력 +1%',atk:1.01,def:2,req:{'철광석':14,'몬스터의 정수':4}},
  {name:'그림자 하의',slot:'하의',effect:'이동 속도 +10%',speed:1.1,req:{'가죽':8,'약초':4}},
  {name:'마력 장갑',slot:'장갑',effect:'스킬 피해 +15%',skill:1.15,req:{'마력 결정':5,'마법 가루':8}},
  {name:'탐험가의 신발',slot:'신발',effect:'채집 보상 +1 확률',gather:1,req:{'가죽':5,'나무':8,'약초':3}}
@@ -496,7 +496,7 @@ function attack(){
 }
 
 let dodgeReadyAt=0;
-function dodge(){if(!state.started)return;const now=performance.now();if(now<dodgeReadyAt){toast('회피 재사용 대기 중');return;}dodgeReadyAt=now+1100;const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.add(dir.multiplyScalar(-4));player.position.y=0;toast('회피!');}
+function dodge(){if(!state.started)return;const now=performance.now();if(now<dodgeReadyAt){toast('회피 재사용 대기 중');return;}dodgeReadyAt=now+dodgeCd();const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.position.add(dir.multiplyScalar(-4));player.position.y=0;toast('회피!');}
 function updateHud(){
  const maxHp=state.maxHp;
  $('hp-bar').style.width=(state.hp/maxHp*100)+'%';$('hp-text').textContent=`${Math.ceil(state.hp)} / ${maxHp}`;
@@ -3094,7 +3094,7 @@ const ARMOR_SETS=[
   armorRecipes.forEach((a,i)=>{a.set=0;a.tier=1;a.gold=0;});
   const W=[.8,1.4,1,.8,.8],WX=[0,0,12,26,42,58,72,86,100,118,135];
   for(let si=1;si<10;si++){const S=ARMOR_SETS[si],t=si+1,d=t-1;
-    const base=[{hp:20+10*d,def:1+.4*d},{def:2+.8*d,atk:1.12+.012*d,hp:15*d},{def:.3*d,speed:1.1+.005*d},{skill:1.15+.015*d,atk:1+.004*d,def:.15*d},{gather:1+Math.floor(d/3),speed:1+.01*d,def:.2*d}];
+    const base=[{hp:20+10*d,def:1+.4*d},{def:2+.8*d,atk:1.01,hp:15*d},{def:.3*d,speed:1.1+.005*d},{skill:1.15+.015*d,def:.15*d},{gather:1+Math.floor(d/3),speed:1+.01*d,def:.2*d}];
     for(let k=0;k<5;k++){const o={name:`${S.name}의 ${PARTS[k]}`,slot:SLOTS[k],set:si,tier:t,...base[k]};
       o.req={[S.a]:Math.round((4+2*t)*W[k]),[S.b]:Math.max(1,Math.round((1+.5*t)*W[k]))};o.gold=Math.round(enhCost(WX[t])*1.2);
       o.effect=armorEffectText(o);armorRecipes.push(o);}}
@@ -3143,7 +3143,7 @@ armorPanel=function(){
     return `<div class="item-card"><h3>${a.name}${crafted?` <span class="fl">+${L}</span>`:''}</h3><p>${a.slot} · ${txt}</p>${crafted?`<p>${state.armor[a.slot]===a.name?'장착 중':'제작 완료'} · 강화는 대장간 강화창의 [방어구] 탭</p>`:`<p>필요: ${reqs}${gold}</p>`}
       <button data-armor="${i}">${crafted?(state.armor[a.slot]===a.name?'해제':'장착'):'제작'}</button></div>`;}).join('');
   c.innerHTML=`<h2>방어구 제작소</h2><p class="sub">지역 세트 방어구를 제작·장착하세요. 재료는 해당 지역의 채집 장소와 몬스터에서 얻습니다. ${SET_BONUS_TEXT} · 착용 ${eq}/5</p>
-    <div class="aset-chips">${chips}</div><h3 style="margin:10px 0 6px">${S.name} 세트 <small>${ZONES[S.zone].name.replace(' [차원]','')} · 권장 Lv.${S.lv}</small></h3><div class="panel-grid">${cards}</div>`;
+    <div class="aset-chips">${chips}</div><h3 style="margin:10px 0 6px">${S.name} 세트 <small>${ZONES[S.zone].name.replace(' [차원]','')} · 권장 Lv.${S.lv}</small></h3><p class="sub">5세트 고유 효과 · <b style="color:${S.color}">${S.fxName}</b> — ${S.fx}</p><div class="panel-grid">${cards}</div>`;
   c.querySelectorAll('[data-aset]').forEach(b=>b.onclick=()=>{armorSetSel=+b.dataset.aset;armorPanel();});
   c.querySelectorAll('[data-armor]').forEach(b=>b.onclick=()=>{const a=armorRecipes[+b.dataset.armor];
     if(!state.armorCrafted.includes(a.name)){
@@ -3218,3 +3218,99 @@ function enhanceArmor(name){
 }
 {const prev=openForge;openForge=function(){if(forgeTab==='armor'){openArmorForge();return;}prev();const ui=document.querySelector('#panel-content .forge-ui');if(ui){ui.insertAdjacentHTML('afterbegin',forgeTabsHtml());bindForgeTabs();}};}
 if(window.__dbg)Object.assign(window.__dbg,{armorRecipes,armorBonuses:()=>armorBonuses(),enhanceArmor,openArmorForge,armorPanel,statPointsLeft,ARMOR_SETS,recalcMaxHp:()=>recalcMaxHp(),setForgeTab:t=>{forgeTab=t;},armorLevel});
+
+
+// =====================================================================================
+// v2.6 — SET-SPECIFIC 5-PIECE EFFECTS + ARMOR SHOWN ON THE CHARACTER
+// =====================================================================================
+const SET_FX=[
+  ['응급처치','몬스터 처치 시 최대 체력의 3% 회복'],
+  ['마력 순환','스킬 재사용 대기시간 12% 감소'],
+  ['고대의 가호','받는 공격의 10%를 완전히 무효화'],
+  ['서리 일격','적중 시 18% 확률로 적을 빙결(공격 지연, 보스 제외)'],
+  ['용암 폭발','적중 시 12% 확률로 공격력의 70% 추가 폭발 피해'],
+  ['모래바람','이동 속도 +8%, 회피 재사용 대기시간 30% 감소'],
+  ['독안개','적중 시 20% 확률로 3초간 독 (초당 공격력의 15%)'],
+  ['황금의 축복','처치 골드 +15%'],
+  ['질풍','평타 간격 15% 단축, 이동 속도 +5%'],
+  ['생명 흡수','가한 피해의 3% 체력 회복 (적중당 최대 체력의 5% 한도)']
+];
+ARMOR_SETS.forEach((S,i)=>{S.fxName=SET_FX[i][0];S.fx=SET_FX[i][1];});
+const NAME2REC=Object.fromEntries(armorRecipes.map(a=>[a.name,a]));
+function activeSet(){let set=-1,n=0;const cnt={};for(const sl of SLOTS){const r=NAME2REC[state.armor[sl]];if(r){cnt[r.set]=(cnt[r.set]||0)+1;if(cnt[r.set]>n){n=cnt[r.set];set=r.set;}}}return n>=5?set:-1;}
+function swingCd(){return activeSet()===8?272:320;}
+function dodgeCd(){return activeSet()===5?770:1100;}
+{const prev=armorBonuses;armorBonuses=function(){const b=prev(),a=activeSet();if(a===5)b.speed*=1.08;else if(a===8)b.speed*=1.05;b.speed=Math.min(b.speed,1.5);return b;};recalcMaxHp();}
+{let inProc=false;const prev=damageEnemy;
+ damageEnemy=function(e,a){
+   const alive=!!e&&!e.dead,set=alive?activeSet():-1;
+   prev(e,a);
+   if(inProc||!alive||set<0||!(a>0))return;
+   const pos=e.group?e.group.position.clone():null,R=Math.random();
+   const extra=(x,color,fx)=>{if(!e||e.dead)return;inProc=true;try{damageEnemy(e,Math.max(1,Math.round(x)));}finally{inProc=false;}if(fx&&pos)effect(pos,color,fx);};
+   if(set===3&&R<.18&&!e.dead&&!e.boss){e.attack=Math.min(1.6,(e.attack||0)+1.2);if(pos)effect(pos,0x9deeff,5);}
+   else if(set===4&&R<.12)extra(a*.7,0xff7a2a,8);
+   else if(set===6&&R<.20){for(let k=1;k<=3;k++)setTimeout(()=>{if(e&&!e.dead&&state.started)extra(a*.15,0x8aff6a,2);},k*1000);}
+   else if(set===9){const h=Math.min(a*.03,state.maxHp*.05);if(h>0&&state.hp>0)state.hp=Math.min(state.maxHp,state.hp+h);}
+ };}
+{const prev=onEnemyKilled;onEnemyKilled=function(e){const g0=state.gold,a=activeSet();prev(e);
+  if(a===0&&state.hp>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*.03);
+  if(a===7&&state.gold>g0){const x=Math.round((state.gold-g0)*.15);state.gold+=x;state.goldEarned=(state.goldEarned||0)+x;}};}
+{const prev=hurtPlayer;hurtPlayer=function(raw,l){if(activeSet()===2&&state.started&&performance.now()>=invulnUntil&&Math.random()<.10){effect(player.position.clone(),0xe6d2a0,4);return false;}return prev(raw,l);};}
+{const prev=tickExpandedWorld;tickExpandedWorld=function(dt){prev(dt);if(activeSet()===1&&state.started)for(const k of ['q','e','r'])if(state.cooldown[k]>0)state.cooldown[k]=Math.max(0,state.cooldown[k]-dt*.14);};}
+
+// ---- armor shown on the character (rebuilt whenever the equipped set changes)
+{
+  const armorVis=new THREE.Group();player.add(armorVis);
+  const GEO={sph:new THREE.SphereGeometry(1,14,10),dome:new THREE.SphereGeometry(1,16,10,0,Math.PI*2,0,Math.PI*.62),cone:new THREE.ConeGeometry(1,1,6),box:new THREE.BoxGeometry(1,1,1),tor:new THREE.TorusGeometry(1,.14,6,18),oct:new THREE.OctahedronGeometry(1),cyl:new THREE.CylinderGeometry(1,1,1,10)};
+  const mc={};const MAT=(c,e=0,m=.55,r=.38)=>{const k=[c,e,m,r].join();return mc[k]??=new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e?c:0x000000,emissiveIntensity:e});};
+  const px=(g,m,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);o.castShadow=true;armorVis.add(o);return o;};
+  const num=c=>parseInt(c.slice(1),16);
+  const lighten=(c,f)=>{const r=Math.min(255,((c>>16)&255)*f),g=Math.min(255,((c>>8)&255)*f),b=Math.min(255,(c&255)*f);return (r<<16)|(g<<8)|b;};
+  let sig='';
+  const origVis=[helm,crest,chestPlate,chestEmblem];
+  function build(){
+    while(armorVis.children.length)armorVis.remove(armorVis.children[0]);
+    const worn={};for(const sl of SLOTS){const r=NAME2REC[state.armor[sl]];if(r)worn[sl]=r;}
+    helm.visible=!worn['머리'];crest.visible=!worn['머리'];chestPlate.visible=!worn['상의'];chestEmblem.visible=!worn['상의'];
+    for(const sl of SLOTS){const r=worn[sl];if(!r)continue;const S=ARMOR_SETS[r.set],c=num(S.color),t=r.tier,em=.06+.035*t;
+      const main=MAT(c,em),trim=MAT(lighten(c,1.35),.22+.03*t,.7,.25),glow=MAT(lighten(c,1.2),1.0,.2,.4),si=r.set;
+      if(sl==='머리'){
+        px(GEO.dome,main,0,1.76,0,.31,.31,.31);
+        if(si===0)px(GEO.cone,MAT(0xd6455a,0,.2,.7),0,2.04,-.02,.09,.32,.09);
+        if(si===1)for(const a of [-.7,0,.7])px(GEO.oct,glow,Math.sin(a)*.2,2.08-Math.abs(a)*.12,Math.cos(a)*.2-.02,.07,.2,.07);
+        if(si===2){px(GEO.tor,MAT(0xd6ad62,0,.8,.3),0,1.78,0,.3,.3,.3,Math.PI/2);}
+        if(si===3)for(const sd of [-1,1])px(GEO.cone,MAT(0xcff6ff,.35,.2,.15),sd*.2,2.05,0,.07,.38,.07,0,0,sd*-.35);
+        if(si===4)for(const sd of [-1,1]){px(GEO.cone,MAT(0x2b2523,0,.4,.5),sd*.24,2.0,0,.07,.4,.07,0,0,sd*-.6);px(GEO.sph,glow,sd*.34,2.17,0,.05,.05,.05);}
+        if(si===5){px(GEO.tor,MAT(0xe8d8b0,0,0,.9),0,1.9,0,.3,.3,.3,Math.PI/2);px(GEO.sph,MAT(0xe8d8b0,0,0,.9),0,2.0,0,.22,.18,.22);}
+        if(si===6){px(GEO.sph,MAT(0x3d4a30,0,.1,.9),0,1.74,-.04,.33,.3,.33);for(const sd of [-1,1])px(GEO.dome,MAT(sd>0?0x8aff6a:0xc86aff,.9,0,.6),sd*.2,2.0,0,.12,.1,.12);}
+        if(si===7)for(let i=0;i<5;i++){const a=i/5*Math.PI*2;px(GEO.cone,MAT(0xffd04a,.5,.8,.25),Math.sin(a)*.24,2.04,Math.cos(a)*.24,.05,.2,.05);}
+        if(si===8){px(GEO.tor,glow,0,2.3,0,.26,.26,.26,Math.PI/2);for(const sd of [-1,1])px(GEO.cone,MAT(0xffffff,.4,.1,.5),sd*.3,1.8,-.05,.05,.3,.05,0,0,sd*-1.2);}
+        if(si===9){for(const sd of [-1,1]){px(GEO.cone,MAT(0x1c1430,0,.4,.5),sd*.28,2.05,-.02,.07,.5,.07,0,0,sd*-.75);px(GEO.sph,glow,sd*.12,1.7,.27,.04,.03,.03);}}
+        px(GEO.box,t>=6?MAT(0x9dffff,1.0,0,.4):MAT(0x14161c,0,.2,.6),0,1.69,.26,.17,.03,.03);
+      }
+      if(sl==='상의'){
+        px(GEO.sph,main,0,1.02,.17,.43,.4,.27);px(GEO.tor,trim,0,.63,0,.37,.37,.37,Math.PI/2);
+        for(const sd of [-1,1]){px(GEO.sph,main,sd*.4,1.36,0,.29,.21,.29);
+          if(si===1)px(GEO.oct,glow,sd*.46,1.56,0,.09,.22,.09);
+          if(si===3||si===9||si===4)px(GEO.cone,si===9?MAT(0x1c1430,0,.4,.5):si===4?MAT(0x2b2523,0,.4,.5):MAT(0xcff6ff,.35,.2,.15),sd*.52,1.55,0,.08,.3,.08,0,0,sd*-.6);
+          if(si===7||si===2)px(GEO.tor,MAT(0xd6ad62,0,.8,.3),sd*.4,1.36,0,.27,.27,.27,Math.PI/2);
+          if(si===6)px(GEO.sph,MAT(0x8aff6a,.8,0,.6),sd*.42,1.5,.06,.08,.07,.08);}
+        px(GEO.oct,glow,0,1.1,.4,.11,.14,.06);
+        if(si===8)for(const sd of [-1,1])px(GEO.cone,MAT(0xffffff,.35,.1,.5),sd*.34,1.25,-.38,.1,.6,.04,-.2,0,sd*-1.0);
+        if(si===5)px(GEO.box,MAT(0xb04a3a,0,0,.9),0,.66,.2,.5,.46,.05);
+        if(si===9)px(GEO.sph,glow,.62,1.45,0,.1,.1,.1);
+      }
+      if(sl==='하의'){for(const sd of [-1,1]){px(GEO.cyl,main,sd*.17,.42,0,.17,.27,.17);px(GEO.box,trim,sd*.17,.66,.06,.26,.12,.28);}
+        px(GEO.cone,main,0,.62,0,.34,.3,.3);}
+      if(sl==='장갑'){for(const sd of [-1,1]){px(GEO.sph,main,sd*.46,.69,.08,.17,.16,.17);px(GEO.cyl,trim,sd*.45,.83,.03,.13,.12,.13);
+          if(si===3||si===4||si===9)px(GEO.cone,si===4?glow:si===9?MAT(0x1c1430,0,.4,.5):MAT(0xcff6ff,.35,.2,.15),sd*.5,.71,.22,.04,.14,.04,Math.PI/2);}}
+      if(sl==='신발'){for(const sd of [-1,1]){px(GEO.box,main,sd*.17,.13,.09,.31,.23,.44);px(GEO.box,trim,sd*.17,.26,.0,.3,.08,.32);
+          if(si===8)px(GEO.cone,MAT(0xffffff,.35,.1,.5),sd*.28,.16,-.1,.04,.22,.04,0,0,sd*-1.3);}}
+    }
+  }
+  const armorSig=()=>SLOTS.map(sl=>state.armor[sl]||'').join('|');
+  const prev=tickExpandedWorld;let c=0;
+  tickExpandedWorld=function(dt){prev(dt);c-=dt;if(c>0)return;c=.3;const g=armorSig();if(g!==sig){sig=g;try{build();}catch(err){console.error('armor visual',err);}}};
+  if(window.__dbg)Object.assign(window.__dbg,{armorVisCount:()=>armorVis.children.length,activeSet,swingCd,dodgeCd,SET_FX,damageEnemy:(...a)=>damageEnemy(...a)});
+}
