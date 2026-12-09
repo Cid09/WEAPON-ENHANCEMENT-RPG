@@ -1954,6 +1954,7 @@ function enhProbs(L){
   let g=Math.max(1.5,4-L*.0167),s=Math.max(20,90-L*.5),a=L<20?0:Math.min(12,(L-20)*.1),f=Math.min(30,3+L*.18);
   if(hasRelic('talisman')){f+=a/2;a/=2;}
   if(hasRelic('glove'))s+=2;
+  if(hasRelic('eternal'))s+=3;
   if(hasRelic('hammer'))g+=2;
   if((state.inventory['강화 부적']||0)>0)s+=15;
   s=Math.min(s,99-g);
@@ -2075,8 +2076,13 @@ const RELICS={
   heart:{name:'강철 심장',desc:'최대 체력 +40',price:1000},glove:{name:'대장장이의 장갑',desc:'강화 성공 확률 +2%p',price:2500},
   seal:{name:'불굴의 인장',desc:'하락 방지권이 25% 확률로 소모되지 않음',price:2200},whet:{name:'예리한 숫돌',desc:'공격력 +8%',price:1600},
   boots:{name:'바람의 장화',desc:'이동 속도 +10%',price:1200},hammer:{name:'행운의 망치',desc:'대성공 확률 +2%p',price:3000},
-  talisman:{name:'나락의 부적',desc:'나락(-2단계) 확률 절반 (실패로 전환)',price:2800}
+  talisman:{name:'나락의 부적',desc:'나락(-2단계) 확률 절반 (실패로 전환)',price:2800},
+  crest:{name:'수호자의 문장',desc:'받는 피해 -12%',price:3400},
+  eternal:{name:'영원의 성유물',desc:'공격력 +20%, 이동 속도 +10%, 강화 성공 확률 +3%p',price:12000}
 };
+const RELIC_RARITY={coin:'일반',scroll:'일반',heart:'일반',boots:'일반',whet:'희귀',seal:'희귀',glove:'영웅',talisman:'영웅',hammer:'전설',crest:'전설',eternal:'신화'};
+const RARITY_W={'일반':60,'희귀':25,'영웅':10,'전설':3,'신화':1};
+function pickWeighted(arr,n){const a=[...arr],o=[];while(o.length<n&&a.length){let t=a.reduce((x,y)=>x+RARITY_W[y.rarity],0),r=Math.random()*t,i=0;for(;i<a.length-1;i++){r-=RARITY_W[a[i].rarity];if(r<0)break;}o.push(a.splice(i,1)[0]);}return o;}
 const CONSUMABLES=[
   {id:'ticket',name:'하락 방지권',desc:'강화 실패·나락 시 단계 하락 방지 1회',price:180,give:()=>addItem('하락 방지권',1)},
   {id:'boost',name:'강화 부적',desc:'다음 강화 1회 성공 확률 +15%p (자동 사용)',price:260,give:()=>addItem('강화 부적',1)},
@@ -2089,16 +2095,16 @@ const CONSUMABLES=[
 ];
 spawnMerchant=function(){
   merchantActive=true;merchant.visible=true;state.merchantStock=[];
-  const rel=Object.entries(RELICS).filter(([k])=>!hasRelic(k)).map(([k,r])=>({kind:'relic',relic:k,name:`유물 · ${r.name}`,desc:`${r.desc} (영구 효과)`,price:r.price}));
+  const rel=Object.entries(RELICS).filter(([k])=>!hasRelic(k)).map(([k,r])=>({kind:'relic',relic:k,rarity:RELIC_RARITY[k]||'일반',name:`유물 · ${r.name}`,desc:`${r.desc} (영구 효과)`,price:r.price}));
   const con=CONSUMABLES.map(c=>({kind:'item',cid:c.id,name:c.name,desc:c.desc,price:c.price}));
   const pickN=(arr,n)=>{const a=[...arr],o=[];while(o.length<n&&a.length)o.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return o;};
-  state.merchantStock=[...pickN(rel,Math.min(2,rel.length)),...pickN(con,3)];
+  state.merchantStock=[...pickWeighted(rel,Math.min(2,rel.length)),...pickN(con,3)];
   audio.sfx('merchant');toast(`떠돌이 상인이 도착했습니다! 유물과 소모품 ${state.merchantStock.length}개`);
 };
 openMerchant=function(){
   if(!merchantActive){toast('상인이 아직 도착하지 않았습니다.');return;}
   state.merchantStock=state.merchantStock.filter(p=>p.kind&&!(p.kind==='relic'&&hasRelic(p.relic)));   // old saves may hold sword blueprints
-  const card=(p,i)=>`<div class="item-card ${p.kind==='relic'?'relic-card':''}"><h3>${p.name}</h3><p>${p.desc}</p><b>${p.price} G</b><br><button data-buy="${i}" ${state.gold<p.price?'disabled':''}>구매</button></div>`;
+  const card=(p,i)=>`<div class="item-card ${p.kind==='relic'?'relic-card':''}">${p.rarity?`<small class="rar-${p.rarity}">${p.rarity} 유물</small>`:''}<h3>${p.name}</h3><p>${p.desc}</p><b>${p.price} G</b><br><button data-buy="${i}" ${state.gold<p.price?'disabled':''}>구매</button></div>`;
   $('panel-backdrop').classList.remove('hidden');
   $('panel-content').innerHTML=`<h2>떠돌이 상인</h2><p class="sub">유물(영구 패시브)과 일회성 아이템만 팝니다. 검은 팔지 않아요. · 보유 유물 ${state.relics.length}/${Object.keys(RELICS).length}</p>
    <div class="panel-grid">${state.merchantStock.map(card).join('')||'<p>오늘 상품을 모두 샀습니다.</p>'}</div>
@@ -2115,11 +2121,11 @@ buyMerchant=function(i){
 };
 {const prevRecalc=recalcMaxHp;recalcMaxHp=function(){prevRecalc();if(hasRelic('heart'))state.maxHp+=40;};
  const prevXp=addXp;addXp=function(n){prevXp(hasRelic('scroll')?Math.round(n*1.15):n);};
- const prevArm=armorBonuses;armorBonuses=function(){const b=prevArm();if(hasRelic('whet'))b.atk*=1.08;if(hasRelic('boots'))b.speed*=1.1;return b;};
+ const prevArm=armorBonuses;armorBonuses=function(){const b=prevArm();if(hasRelic('whet'))b.atk*=1.08;if(hasRelic('boots'))b.speed*=1.1;if(hasRelic('eternal')){b.atk*=1.2;b.speed*=1.1;}return b;};
  const prevKill=onEnemyKilled;onEnemyKilled=function(e){const g0=state.gold;prevKill(e);if(hasRelic('coin')&&state.gold>g0){const x=Math.round((state.gold-g0)*.15);state.gold+=x;state.goldEarned+=x;}};}
 recalcMaxHp();
 if(window.__dbg)Object.defineProperties(window.__dbg,{lastEnh:{get:()=>lastEnh},forgeStreak:{get:()=>forgeStreak}});
-if(window.__dbg)Object.assign(window.__dbg,{enhProbs,swordMarkup,openForgeWindow,RELICS,spawnMerchant,openMerchant,buyMerchant,setStreak:(a,b,c)=>{forgeStreak=a;forgeEligible=b;forgeRewarded=c;}});
+if(window.__dbg)Object.assign(window.__dbg,{pickWeighted,RELIC_RARITY,enhProbs,swordMarkup,openForgeWindow,RELICS,spawnMerchant,openMerchant,buyMerchant,setStreak:(a,b,c)=>{forgeStreak=a;forgeEligible=b;forgeRewarded=c;}});
 
 
 // ---- intro polish: embers, shimmering title and a live preview of the sword's evolution line (generated images)
@@ -3024,7 +3030,7 @@ for(const [x,z,rare,zk] of [[-37.5,27,false,'forest'],[-27.5,-31,false,'forest']
  for(let i=0;i<7;i++){const a=i/7*Math.PI*2+.3,x=Math.cos(a)*12.5,z=Math.sin(a)*12.5;if(Math.hypot(x-5,z+5)<5||Math.hypot(x+6,z+7)<5)continue;
   const S=sub(x,z,-a);part(S,SG.box,STONE2,0,.25,0,3.6,.5,3.6);part(S,SG.box,MT(walls[i%4]),0,1.6,0,3.2,2.2,3.2);
   for(const dx of [-1.65,1.65])for(const dz of [-1.65,1.65])part(S,SG.box,WOOD2,dx,1.6,dz,.2,2.3,.2);part(S,SG.box,WOOD2,0,2.55,0,3.3,.14,3.3);
-  for(const sg of [-1,1])part(S,SG.box,MT(roofs[i%4]),0,3.35,sg*.95,3.9,.16,2.2,0,0,0,sg*-.0).rotation.x=sg*-.62;
+  for(const sg of [-1,1])part(S,SG.box,MT(roofs[i%4]),0,3.35,sg*.95,3.9,.16,2.2,0,0,0,0).rotation.x=sg*.62;
   part(S,SG.box,WOOD2,0,3.95,0,3.9,.12,.18);part(S,SG.box,STONE,1.0,3.9,-.7,.5,1.2,.5);
   part(S,SG.box,DARK,0,1.2,-1.62,.8,1.4,.1);part(S,SG.box,GL(0xffe39a,.9),-1.0,1.8,-1.62,.5,.55,.08);part(S,SG.box,GL(0xffe39a,.9),1.0,1.8,-1.62,.5,.55,.08);
   part(S,SG.box,WOOD2,-1.0,1.4,-1.7,.7,.14,.2);part(S,SG.sph,MT(0xe86a8a),-1.2,1.55,-1.7,.1,.1,.1);part(S,SG.sph,MT(0xffe36a),-.85,1.55,-1.7,.1,.1,.1);}
@@ -3256,7 +3262,7 @@ function dodgeCd(){return activeSet()===5?770:1100;}
 {const prev=onEnemyKilled;onEnemyKilled=function(e){const g0=state.gold,a=activeSet();prev(e);
   if(a===0&&state.hp>0)state.hp=Math.min(state.maxHp,state.hp+state.maxHp*.03);
   if(a===7&&state.gold>g0){const x=Math.round((state.gold-g0)*.15);state.gold+=x;state.goldEarned=(state.goldEarned||0)+x;}};}
-{const prev=hurtPlayer;hurtPlayer=function(raw,l){if(activeSet()===2&&state.started&&performance.now()>=invulnUntil&&Math.random()<.10){effect(player.position.clone(),0xe6d2a0,4);return false;}return prev(raw,l);};}
+{const prev=hurtPlayer;hurtPlayer=function(raw,l){if(hasRelic('crest'))raw=Math.round(raw*.88);if(activeSet()===2&&state.started&&performance.now()>=invulnUntil&&Math.random()<.10){effect(player.position.clone(),0xe6d2a0,4);return false;}return prev(raw,l);};}
 {const prev=tickExpandedWorld;tickExpandedWorld=function(dt){prev(dt);if(activeSet()===1&&state.started)for(const k of ['q','e','r'])if(state.cooldown[k]>0)state.cooldown[k]=Math.max(0,state.cooldown[k]-dt*.14);};}
 
 // ---- armor shown on the character (rebuilt whenever the equipped set changes)

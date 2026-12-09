@@ -284,3 +284,6 @@ input[type=range]{accent-color:#e8bd68}
 .aset-chips,.arm-list{display:flex;flex-wrap:wrap;gap:6px}
 .aset{border:1px solid var(--c,#3d5278);background:linear-gradient(180deg,#1c2638,#111826);color:#dfe9f4;border-radius:999px;padding:6px 12px;font-size:13px}
 .aset small{margin-left:6px;opacity:.75}.aset.on{background:var(--c,#3d5278);color:#10131a;font-weight:800}.aset.on small{opacity:.85}
+
+.rar-일반{color:#bbb}.rar-희귀{color:#5fb3ff}.rar-영웅{color:#c77dff}.rar-전설{color:#ffb347;font-weight:700}
+.rar-신화{color:#ff5e7e;font-weight:800;text-shadow:0 0 6px #ff5e7e}
