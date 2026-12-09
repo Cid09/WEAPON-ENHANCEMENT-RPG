@@ -287,3 +287,4 @@ input[type=range]{accent-color:#e8bd68}
 
 .rar-일반{color:#bbb}.rar-희귀{color:#5fb3ff}.rar-영웅{color:#c77dff}.rar-전설{color:#ffb347;font-weight:700}
 .rar-신화{color:#ff5e7e;font-weight:800;text-shadow:0 0 6px #ff5e7e}
+.ending{text-align:center;max-width:560px;margin:0 auto;line-height:1.7}.ending h2{font-size:26px;letter-spacing:2px}.end-stats{margin:14px 0;padding:10px;border:1px solid #ffffff33;border-radius:10px}.end-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}

@@ -98,15 +98,15 @@ function materialGroup(name){for(const [group,names] of Object.entries(materialG
 function rollLoot(table){const found=[];for(const [name,chance,min=1,max=1] of table){if(Math.random()<chance){const n=min+Math.floor(Math.random()*(max-min+1));addItem(name,n);found.push(`${name} ×${n}`);}}return found;}
 function regionalMonsterLoot(zoneKey,isDungeon=false){
  const tables={
-  forest:[['몬스터의 정수',.32,1,1],['가죽',.10,1,1],['뼈 조각',.055,1,1],['마법 가루',.045,1,1],['고대 수액',.008,1,1],['정예 몬스터 핵',.012,1,1]],
-  crystal:[['마력 결정',.24,1,1],['심층 수정',.055,1,1],['수정 파편',.035,1,1],['마법 가루',.07,1,1],['빛나는 파편',.009,1,1],['심연 수정핵',.006,1,1]],
-  ruins:[['뼈 조각',.12,1,2],['가죽',.055,1,1],['고대 유물 조각',.025,1,1],['몬스터의 정수',.13,1,1],['고대 수호핵',.007,1,1],['정예 몬스터 핵',.018,1,1]],
-  snow:[['가죽',.13,1,1],['뼈 조각',.07,1,1],['서리 결정',.11,1,1],['마법 가루',.035,1,1],['빙결 핵',.009,1,1],['빛나는 파편',.004,1,1]],
-  volcano:[['화산석',.13,1,1],['몬스터의 정수',.12,1,1],['마법 가루',.055,1,1],['화염 핵',.009,1,1],['빛나는 파편',.004,1,1],['정예 몬스터 핵',.02,1,1]]
+  forest:[['몬스터의 정수',.32,1,1],['가죽',.10,1,1],['뼈 조각',.055,1,1],['마법 가루',.045,1,1],['고대 수액',.008,1,1],['정예 몬스터 핵',0.03,1,1]],
+  crystal:[['마력 결정',.24,1,1],['심층 수정',.055,1,1],['수정 파편',.035,1,1],['마법 가루',.07,1,1],['빛나는 파편',.009,1,1],['심연 수정핵',.006,1,1],['정예 몬스터 핵',0.04,1,1]],
+  ruins:[['뼈 조각',.12,1,2],['가죽',.055,1,1],['고대 유물 조각',.025,1,1],['몬스터의 정수',.13,1,1],['고대 수호핵',.007,1,1],['정예 몬스터 핵',0.045,1,1]],
+  snow:[['가죽',.13,1,1],['뼈 조각',.07,1,1],['서리 결정',.11,1,1],['마법 가루',.035,1,1],['빙결 핵',.009,1,1],['빛나는 파편',.004,1,1],['정예 몬스터 핵',0.05,1,1]],
+  volcano:[['화산석',.13,1,1],['몬스터의 정수',.12,1,1],['마법 가루',.055,1,1],['화염 핵',.009,1,1],['빛나는 파편',.004,1,1],['정예 몬스터 핵',0.05,1,1]]
  };
  const table=tables[zoneKey]||tables.forest;
  const found=rollLoot(table);
- if(isDungeon&&Math.random()<.035){addItem('정예 몬스터 핵',1);found.push('정예 몬스터 핵 ×1');}
+ if(isDungeon&&Math.random()<.09){addItem('정예 몬스터 핵',1);found.push('정예 몬스터 핵 ×1');}
  return found;
 }
 function nearTarget(){let best=null,d=3;for(const n of nodes){if(!n.available)continue;const v=n.mesh.position.distanceTo(player.position);if(v<d){d=v;best={type:'node',obj:n};}}if(merchantActive&&merchant.position.distanceTo(player.position)<4)return{type:'merchant'};if(boss&&boss.group.position.distanceTo(player.position)<4)return{type:'boss'};return best;}
@@ -1374,9 +1374,11 @@ function tickMonster(e,dt,px,pz,safe){
       else if(d<e.rng*.4){gp.x-=dx/d*e.spd*.8*dt;gp.z-=dz/d*e.spd*.8*dt;moving=true;}
       if(d<=e.rng+1){e.attack-=dt;if(e.attack<=0){fireProjectile(gp,e.dmg,e.anim?.ring?0xb68cff:DEF_BY_ID[e.id].color);e.attack=e.cd;}}
     }else{
-      if(d>e.rng*.8){gp.x+=dx/d*e.spd*dt;gp.z+=dz/d*e.spd*dt;moving=true;}
-      if(d<e.rng+.25){e.attack-=dt;if(e.attack<=0){hurtPlayer(e.dmg,e.name);e.attack=e.cd;effect(player.position.clone(),0xd64b70,1.2);
-        gp.x+=dx/Math.max(d,.5)*.35;gp.z+=dz/Math.max(d,.5)*.35;audio.sfx('player_hurt',{vol:.5});}}
+      if(!(e.wind>0)&&d>e.rng*.8){gp.x+=dx/d*e.spd*dt;gp.z+=dz/d*e.spd*dt;moving=true;}
+      // v2.7: shorter reach + a 0.42s wind-up (white flash). Step out of range before it lands and the swing whiffs.
+      if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.wind=0;e.attack=e.cd;
+        if(d<e.rng+.3){hurtPlayer(e.dmg,e.name);effect(player.position.clone(),0xd64b70,1.2);gp.x+=dx/Math.max(d,.5)*.35;gp.z+=dz/Math.max(d,.5)*.35;audio.sfx('player_hurt',{vol:.5});}}}
+      else if(d<e.rng*.9+.1){e.attack-=dt;if(e.attack<=0){e.wind=.42;e.flash=.2;}}
     }
   }else{
     e.wt-=dt;if(e.wt<=0){e.wt=2+Math.random()*3;if(Math.random()<.55){const a=Math.random()*6.28;e.wdx=Math.cos(a);e.wdz=Math.sin(a);}else e.wdx=e.wdz=0;}
@@ -1570,8 +1572,9 @@ function tickBossBody(e,dt,px,pz,safe){
   if(!safe&&d<(e.aggro||26)){
     e.group.rotation.y=Math.atan2(dx,dz);
     const spd=(e.spd||1.7)*(ph===3?1.35:1);
-    if(d>3.4){gp.x+=dx/d*spd*dt;gp.z+=dz/d*spd*dt;}
-    if(d<4.3){e.attack-=dt;if(e.attack<=0){hurtPlayer(e.melee,e.bossType);effect(player.position.clone(),0xd64b70,3.4);audio.sfx('boss_slam',{vol:.8});e.attack=ph===3?1.5:2.2;}}
+    if(d>3.4&&!(e.wind>0)){gp.x+=dx/d*spd*dt;gp.z+=dz/d*spd*dt;}
+    if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.wind=0;e.attack=ph===3?1.5:2.2;if(d<4.3){hurtPlayer(e.melee,e.bossType);effect(player.position.clone(),0xd64b70,3.4);audio.sfx('boss_slam',{vol:.8});}}}
+    else if(d<3.8){e.attack-=dt;if(e.attack<=0){e.wind=.5;e.flash=.25;}}
     e.special-=dt;if(e.special<=0){bossPattern(e,ph,d);e.special=(ph===1?5.5:ph===2?4.4:3.4)+Math.random()*1.2;}
   }
   {const c=clampWorldXZ(gp.x,gp.z,1);gp.x=c[0];gp.z=c[1];}
@@ -1951,7 +1954,7 @@ const swordTitle=L=>`${TIER_NAMES[Math.min(15,Math.floor(L/10))]} · ${L%10===0&
 // ---- odds (per level): 나락(-2) · 실패(-1) · 유지 · 성공(+1) · 대성공(+2)
 const hasRelic=k=>state.relics.includes(k);
 function enhProbs(L){
-  let g=Math.max(1.5,4-L*.0167),s=Math.max(20,90-L*.5),a=L<20?0:Math.min(12,(L-20)*.1),f=Math.min(30,3+L*.18);
+  let g=Math.max(1.5,4-L*.0167),s=Math.max(28,90-L*.5),a=L<20?0:Math.min(9,(L-20)*.1),f=Math.min(26,3+L*.18);   // v2.8: late-game floor eased (was 20 / 12 / 30)
   if(hasRelic('talisman')){f+=a/2;a/=2;}
   if(hasRelic('glove'))s+=2;
   if(hasRelic('eternal'))s+=3;
@@ -2081,6 +2084,7 @@ const RELICS={
   eternal:{name:'영원의 성유물',desc:'공격력 +20%, 이동 속도 +10%, 강화 성공 확률 +3%p',price:12000}
 };
 const RELIC_RARITY={coin:'일반',scroll:'일반',heart:'일반',boots:'일반',whet:'희귀',seal:'희귀',glove:'영웅',talisman:'영웅',hammer:'전설',crest:'전설',eternal:'신화'};
+const RELIC_LV={'일반':1,'희귀':10,'영웅':20,'전설':30,'신화':45};
 const RARITY_W={'일반':60,'희귀':25,'영웅':10,'전설':3,'신화':1};
 function pickWeighted(arr,n){const a=[...arr],o=[];while(o.length<n&&a.length){let t=a.reduce((x,y)=>x+RARITY_W[y.rarity],0),r=Math.random()*t,i=0;for(;i<a.length-1;i++){r-=RARITY_W[a[i].rarity];if(r<0)break;}o.push(a.splice(i,1)[0]);}return o;}
 const CONSUMABLES=[
@@ -2093,23 +2097,34 @@ const CONSUMABLES=[
   {id:'shard',name:'빛나는 파편',desc:'희귀 인챈트 재료 2개',price:160,give:()=>addItem('빛나는 파편',2)},
   {id:'ench',name:'화염 인챈트',desc:'화염 인챈트 적용권',price:220,give:()=>{state.enchant='화염';}}
 ];
-spawnMerchant=function(){
-  merchantActive=true;merchant.visible=true;state.merchantStock=[];
-  const rel=Object.entries(RELICS).filter(([k])=>!hasRelic(k)).map(([k,r])=>({kind:'relic',relic:k,rarity:RELIC_RARITY[k]||'일반',name:`유물 · ${r.name}`,desc:`${r.desc} (영구 효과)`,price:r.price}));
+function rollMerchantStock(){
+  state.merchantStock=[];
+  const rel=Object.entries(RELICS).filter(([k])=>!hasRelic(k)&&state.level>=RELIC_LV[RELIC_RARITY[k]||'일반']).map(([k,r])=>({kind:'relic',relic:k,rarity:RELIC_RARITY[k]||'일반',name:`유물 · ${r.name}`,desc:`${r.desc} (영구 효과)`,price:r.price}));
   const con=CONSUMABLES.map(c=>({kind:'item',cid:c.id,name:c.name,desc:c.desc,price:c.price}));
   const pickN=(arr,n)=>{const a=[...arr],o=[];while(o.length<n&&a.length)o.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return o;};
   state.merchantStock=[...pickWeighted(rel,Math.min(2,rel.length)),...pickN(con,3)];
+}
+spawnMerchant=function(){
+  merchantActive=true;merchant.visible=true;state.merchantRefresh=0;rollMerchantStock();
   audio.sfx('merchant');toast(`떠돌이 상인이 도착했습니다! 유물과 소모품 ${state.merchantStock.length}개`);
 };
+const refreshCost=()=>Math.round(500*Math.pow(1.35,state.merchantRefresh||0)/10)*10;
+function refreshMerchant(){
+  if(!merchantActive)return;const c=refreshCost();
+  if(state.gold<c){toast('골드가 부족합니다.');return;}
+  state.gold-=c;state.merchantRefresh=(state.merchantRefresh||0)+1;rollMerchantStock();audio.sfx('equip');updateHud();save();openMerchant();
+}
 openMerchant=function(){
   if(!merchantActive){toast('상인이 아직 도착하지 않았습니다.');return;}
   state.merchantStock=state.merchantStock.filter(p=>p.kind&&!(p.kind==='relic'&&hasRelic(p.relic)));   // old saves may hold sword blueprints
   const card=(p,i)=>`<div class="item-card ${p.kind==='relic'?'relic-card':''}">${p.rarity?`<small class="rar-${p.rarity}">${p.rarity} 유물</small>`:''}<h3>${p.name}</h3><p>${p.desc}</p><b>${p.price} G</b><br><button data-buy="${i}" ${state.gold<p.price?'disabled':''}>구매</button></div>`;
   $('panel-backdrop').classList.remove('hidden');
-  $('panel-content').innerHTML=`<h2>떠돌이 상인</h2><p class="sub">유물(영구 패시브)과 일회성 아이템만 팝니다. 검은 팔지 않아요. · 보유 유물 ${state.relics.length}/${Object.keys(RELICS).length}</p>
+  $('panel-content').innerHTML=`<h2>떠돌이 상인</h2><p class="sub">유물(영구 패시브)과 일회성 아이템만 팝니다. 검은 팔지 않아요. · 보유 유물 ${state.relics.length}/${Object.keys(RELICS).length}<br>등급 해금: 희귀 Lv.${RELIC_LV['희귀']} · 영웅 Lv.${RELIC_LV['영웅']} · 전설 Lv.${RELIC_LV['전설']} · 신화 Lv.${RELIC_LV['신화']} (현재 Lv.${state.level})</p>
+   <div class="item-card"><button id="merchant-refresh" ${state.gold<refreshCost()?'disabled':''}>🔄 목록 새로고침 · ${refreshCost()} G</button><p class="sub">누를 때마다 가격이 올라가며, 상인이 떠났다 다시 오면 초기화됩니다. (이번 방문 ${state.merchantRefresh||0}회)</p></div>
    <div class="panel-grid">${state.merchantStock.map(card).join('')||'<p>오늘 상품을 모두 샀습니다.</p>'}</div>
    ${state.relics.length?`<div class="item-card"><h3>내 유물</h3><p>${state.relics.map(k=>`${RELICS[k].name}: ${RELICS[k].desc}`).join('<br>')}</p></div>`:''}`;
   document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyMerchant(+b.dataset.buy));
+  $('merchant-refresh').onclick=refreshMerchant;
 };
 buyMerchant=function(i){
   const p=state.merchantStock[i];if(!p)return;
@@ -2125,7 +2140,7 @@ buyMerchant=function(i){
  const prevKill=onEnemyKilled;onEnemyKilled=function(e){const g0=state.gold;prevKill(e);if(hasRelic('coin')&&state.gold>g0){const x=Math.round((state.gold-g0)*.15);state.gold+=x;state.goldEarned+=x;}};}
 recalcMaxHp();
 if(window.__dbg)Object.defineProperties(window.__dbg,{lastEnh:{get:()=>lastEnh},forgeStreak:{get:()=>forgeStreak}});
-if(window.__dbg)Object.assign(window.__dbg,{pickWeighted,RELIC_RARITY,enhProbs,swordMarkup,openForgeWindow,RELICS,spawnMerchant,openMerchant,buyMerchant,setStreak:(a,b,c)=>{forgeStreak=a;forgeEligible=b;forgeRewarded=c;}});
+if(window.__dbg)Object.assign(window.__dbg,{refreshMerchant,refreshCost,pickWeighted,RELIC_RARITY,enhProbs,swordMarkup,openForgeWindow,RELICS,spawnMerchant,openMerchant,buyMerchant,setStreak:(a,b,c)=>{forgeStreak=a;forgeEligible=b;forgeRewarded=c;}});
 
 
 // ---- intro polish: embers, shimmering title and a live preview of the sword's evolution line (generated images)
@@ -3320,3 +3335,169 @@ function dodgeCd(){return activeSet()===5?770:1100;}
   tickExpandedWorld=function(dt){prev(dt);c-=dt;if(c>0)return;c=.3;const g=armorSig();if(g!==sig){sig=g;try{build();}catch(err){console.error('armor visual',err);}}};
   if(window.__dbg)Object.assign(window.__dbg,{armorVisCount:()=>armorVis.children.length,activeSet,swingCd,dodgeCd,SET_FX,damageEnemy:(...a)=>damageEnemy(...a)});
 }
+
+
+// =====================================================================================
+// v2.7 — merchant refresh + relic level locks, final boss / ending / New Game+, melee wind-up (edited in place above)
+// =====================================================================================
+state.merchantRefresh??=0;state.ngPlus??=0;state.finalClears??=0;state.finalAt??=0;
+
+// ---- New Game+ scaling: stronger monsters/bosses, better rewards
+{
+  const hpM=()=>1+.6*(state.ngPlus||0),dmM=()=>1+.4*(state.ngPlus||0),rwM=()=>1+.5*(state.ngPlus||0);
+  const prevSpawn=spawnMonsterAt;
+  spawnMonsterAt=function(...a){const e=prevSpawn.apply(this,a);if(!e||e.dummy||!state.ngPlus||e.ngDone)return e;e.ngDone=true;
+    e.hp=e.maxHp=Math.round(e.maxHp*hpM());e.dmg=Math.round(e.dmg*dmM());e.xp=Math.round(e.xp*rwM());if(e.goldR)e.goldR=[Math.round(e.goldR[0]*rwM()),Math.round(e.goldR[1]*rwM())];return e;};
+  const prevZB=spawnZoneBoss;
+  spawnZoneBoss=function(zk){const b0=boss;prevZB(zk);if(boss&&boss!==b0&&state.ngPlus&&!boss.ngDone){boss.ngDone=true;
+    boss.hp=boss.maxHp=Math.round(boss.maxHp*hpM());boss.melee=Math.round(boss.melee*dmM());boss.xp=Math.round((boss.xp||0)*rwM());boss.goldR=[Math.round(boss.goldR[0]*rwM()),Math.round(boss.goldR[1]*rwM())];state.bossMaxHp=state.bossHp=boss.maxHp;}};
+}
+
+// ---- final boss
+const ZB9=['crystal','ruins','snow','volcano','desert','swamp','temple','sky','abyss'];
+const FINAL_DEF={id:'zb_final',name:'종말의 군주 오메가',zone:'abyss',shape:'humanoid',color:0xff2e63,size:4.4,hp:520000,melee:320,xp:0,gold:[200000,260000],arena:[655,300],spd:2.4};
+const finalReady=()=>ZB9.every(k=>(state.zoneBossKills[k]||0)>0);
+const finalProgress=()=>ZB9.filter(k=>(state.zoneBossKills[k]||0)>0).length;
+function spawnFinalBoss(){
+  if(boss||state.dungeonActive)return;
+  ZONE_BOSSES.__final=FINAL_DEF;try{spawnZoneBoss('__final');}finally{delete ZONE_BOSSES.__final;}
+  const e=boss;if(!e||e.id!=='zb_final')return;
+  e.zoneBoss=false;e.finalBoss=true;setBossBar(`${FINAL_DEF.name} · 최종 보스`);
+  toast('종말의 군주 오메가가 깨어났습니다!');shake(.5,.6);
+}
+// altar in the abyss world that marks the final arena
+const finalAltar=new THREE.Group();
+{const m1=new THREE.MeshStandardMaterial({color:0x1b1326,roughness:.7,metalness:.3}),glow=new THREE.MeshStandardMaterial({color:0x666666,emissive:0x333333,emissiveIntensity:1,roughness:.4});
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.6,.5,12),m1);base.position.y=.25;finalAltar.add(base);
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2,p=new THREE.Mesh(new THREE.BoxGeometry(.7,4+(i%2)*1.2,.7),m1);p.position.set(Math.cos(a)*2.8,2.3,Math.sin(a)*2.8);finalAltar.add(p);}
+ const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.9),glow);orb.position.y=2.6;finalAltar.add(orb);finalAltar.userData={orb,glow};
+ finalAltar.position.set(655,0,300);scene.add(finalAltar);}
+{
+  let fbClock=0,msgAt=0,lastReady=null;
+  const prevT=tickZoneBosses;
+  tickZoneBosses=function(dt){
+    prevT(dt);
+    finalAltar.userData.orb.rotation.y+=dt;
+    fbClock-=dt;if(fbClock>0)return;fbClock=1;
+    const rd=finalReady();if(rd!==lastReady){lastReady=rd;const g=finalAltar.userData.glow;g.color.setHex(rd?0xff2e63:0x666666);g.emissive?.setHex?.(rd?0xff2e63:0x333333);g.emissiveIntensity=rd?1.8:1;}
+    if(boss||state.dungeonActive||currentRoom)return;
+    if(Math.hypot(player.position.x-655,player.position.z-300)>22)return;
+    if(!rd){if(Date.now()>msgAt){msgAt=Date.now()+9000;toast(`최종 보스의 문은 닫혀 있습니다 · 지역 보스 9종 처치 필요 (${finalProgress()}/9)`);}return;}
+    if(Date.now()>=state.finalAt)spawnFinalBoss();
+  };
+}
+// ---- ending
+function fmtTime(sec){sec=Math.floor(sec||0);return `${Math.floor(sec/3600)}시간 ${Math.floor(sec%3600/60)}분`;}
+function showEnding(){
+  const n=state.ngPlus||0;let armed=false;
+  $('panel-backdrop').classList.remove('hidden');
+  $('panel-content').innerHTML=`<div class="ending"><h2>✦ 에필로그 ✦</h2>
+   <p>종말의 군주 오메가가 무너지자, 아홉 개의 땅을 덮고 있던 어둠이 걷혔다.</p>
+   <p>수정의 동굴에도, 서리의 평원에도, 심연의 끝에도 — 오랜만에 바람이 불었다.</p>
+   <p>검 한 자루에서 시작한 여정은 이제 전설이 되어 대장간 불빛 속에 남는다.</p>
+   <p><b>— 무기 진화 RPG · 끝 —</b></p>
+   <div class="end-stats">회차 ${n+1} · 레벨 ${state.level} · 무기 ${state.weaponName} +${state.weaponLevel}<br>처치 ${state.kills} · 보스 ${state.bossKills||0} · 플레이 ${fmtTime(state.playSeconds)} · 엔딩 ${state.finalClears}회</div>
+   <div class="end-btns"><button id="end-cont">계속 플레이</button><button id="end-ng">새 회차 시작 (NG+${n+1})</button></div>
+   <p class="sub">계속 플레이: 그대로 모험을 이어갑니다 (오메가는 30분 뒤 다시 도전 가능).<br>새 회차: 레벨·장비·유물을 유지한 채 몬스터와 보스가 강해지고(+60% 체력, +40% 공격, 보상 +50%) 지역 보스 기록이 초기화됩니다.</p></div>`;
+  $('end-cont').onclick=()=>$('panel-backdrop').classList.add('hidden');
+  $('end-ng').onclick=()=>{
+    if(!armed){armed=true;$('end-ng').textContent='정말 시작할까요? 한 번 더 누르세요';return;}
+    startNewCycle();$('panel-backdrop').classList.add('hidden');
+  };
+}
+function startNewCycle(){
+  state.ngPlus=(state.ngPlus||0)+1;state.zoneBossKills={};state.zoneBossAt={};state.finalAt=0;
+  for(const e of [...enemies]){if(e.boss)continue;e.dead=true;scene.remove(e.group);}
+  if(boss)despawnBoss(boss);
+  if(player.position.x>500)leaveWorld();else player.position.set(0,0,3);
+  state.hp=state.maxHp;updateHud();save();
+  toast(`새 회차 시작! NG+${state.ngPlus} — 몬스터가 더 강해졌습니다.`);
+}
+{
+  const prevK=onBossKilled;
+  onBossKilled=function(e){
+    prevK(e);if(!e||!e.finalBoss)return;
+    state.finalClears=(state.finalClears||0)+1;state.finalAt=Date.now()+30*60000;
+    const m=1+.5*(state.ngPlus||0),g=Math.round((FINAL_DEF.gold[0]+Math.random()*(FINAL_DEF.gold[1]-FINAL_DEF.gold[0]))*m);
+    state.gold+=g;state.goldEarned+=g;addItem('빛나는 파편',30);addItem('하락 방지권',5);addItem('마력 결정',20);
+    toast(`오메가 처치! +${g}G · 빛나는 파편 30 · 하락 방지권 5`);updateHud();save();
+    setTimeout(showEnding,2200);
+  };
+}
+ACH.push({id:'a'+ACH.length,name:'세계의 끝',desc:'최종 보스 종말의 군주 오메가 처치',get:()=>state.finalClears||0,goal:1,gold:300000});
+ACH.push({id:'a'+ACH.length,name:'회차의 길',desc:'새 회차(NG+) 시작',get:()=>state.ngPlus||0,goal:1,gold:100000});
+if(window.__dbg)Object.assign(window.__dbg,{spawnFinalBoss,finalReady,showEnding,startNewCycle,RELIC_LV,get ngPlus(){return state.ngPlus;},finalAltar,onBossKilled:(...a)=>onBossKilled(...a),tickZoneBosses:(...a)=>tickZoneBosses(...a)});
+
+
+// =====================================================================================
+// v2.8 — automation devices: crafted at the 제작소, installed at signposts in gathering areas.
+//        Each device produces materials in real time (also while the game is closed), up to a buffer cap; collect from the panel.
+// =====================================================================================
+state.autoStations??={};
+const AUTO_DEVICES=[
+  {name:'자동 채집기 Ⅰ',tier:1,sec:15,desc:'설치하면 15초마다 재료 1개를 모읍니다.',req:{'철광석':40,'나무':25,'마력 결정':5}},
+  {name:'자동 채집기 Ⅱ',tier:2,sec:8, desc:'설치하면 8초마다 재료 1개를 모읍니다.',req:{'철광석':120,'마력 결정':20,'몬스터의 정수':10}},
+  {name:'자동 채집기 Ⅲ',tier:3,sec:4, desc:'설치하면 4초마다 재료 1개를 모읍니다.',req:{'철광석':300,'심층 수정':20,'빛나는 파편':5}}
+];
+const AUTO_CAP=300;
+for(const d of AUTO_DEVICES)if(!craftRecipes.some(r=>r.name===d.name))craftRecipes.push({name:d.name,desc:d.desc+` (보관 최대 ${AUTO_CAP}개, 수거 필요)`,req:d.req});
+const STATIONS=[
+  {id:'forest_iron',label:'숲 철광석 채집소',item:'철광석',pos:[-24,-32],zone:'forest'},
+  {id:'volcano_iron',label:'화산 철광석 채집소',item:'철광석',pos:[118,58],zone:'volcano'},
+  {id:'crystal_mana',label:'수정 광산 마력 결정 채집소',item:'마력 결정',pos:[-24,-90],zone:'crystal'},
+  {id:'snow_frost',label:'설원 서리 결정 채집소',item:'서리 결정',pos:[-26,97],zone:'snow'},
+  {id:'desert_silver',label:'사막 은 광석 채집소',item:'은 광석',pos:[76,-128],zone:'desert'},
+  {id:'temple_deep',label:'신전 심층 수정 채집소',item:'심층 수정',pos:[660,-262],zone:'temple'},
+  {id:'abyss_deep',label:'심연 심층 수정 채집소',item:'심층 수정',pos:[660,262],zone:'abyss'}
+];
+const stationState=id=>(state.autoStations[id]??={dev:0,last:Date.now(),buf:0});
+function accrueStation(id){
+  const st=stationState(id);if(!st.dev)return st;const iv=AUTO_DEVICES[st.dev-1].sec*1000,now=Date.now();
+  if(st.buf>=AUTO_CAP){st.buf=AUTO_CAP;st.last=now;return st;}
+  const n=Math.floor((now-st.last)/iv);if(n>0){st.buf=Math.min(AUTO_CAP,st.buf+n);st.last+=n*iv;if(st.buf>=AUTO_CAP)st.last=now;}
+  return st;
+}
+const stationMeshes={};
+{const wood=new THREE.MeshStandardMaterial({color:0x6b4a2b,roughness:.9}),metal=new THREE.MeshStandardMaterial({color:0x8d949e,metalness:.7,roughness:.4});
+ for(const S of STATIONS){
+   const g=new THREE.Group();g.position.set(S.pos[0],0,S.pos[1]);
+   const post=new THREE.Mesh(new THREE.BoxGeometry(.18,2.2,.18),wood);post.position.y=1.1;g.add(post);
+   const board=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,.1),wood);board.position.set(0,2.0,0);g.add(board);
+   const gear=new THREE.Mesh(new THREE.TorusGeometry(.26,.08,6,10),metal);gear.position.set(0,2.0,.08);g.add(gear);
+   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshStandardMaterial({color:0x555555,emissive:0x222222,emissiveIntensity:1}));lamp.position.set(0,2.55,0);g.add(lamp);
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,.2,8),new THREE.MeshStandardMaterial({color:0x5a5a60,roughness:.9}));base.position.y=.1;g.add(base);
+   scene.add(g);stationMeshes[S.id]={g,gear,lamp};
+ }}
+const nearStation=()=>{if(currentRoom||state.dungeonActive)return null;for(const S of STATIONS){if(Math.hypot(player.position.x-S.pos[0],player.position.z-S.pos[1])<3.6)return S;}return null;};
+function stationPanel(S){
+  const st=accrueStation(S.id),dev=st.dev?AUTO_DEVICES[st.dev-1]:null;
+  const c=$('panel-content');$('panel-backdrop').classList.remove('hidden');
+  const have=AUTO_DEVICES.map((d,i)=>({d,i,n:state.inventory[d.name]||0}));
+  c.innerHTML=`<h2>⚙ ${S.label}</h2><p class="sub">제작소에서 만든 자동 채집기를 설치하면 <b>${S.item}</b>이(가) 저절로 모입니다. 게임을 꺼 둔 동안에도 모이며, 보관함이 가득(${AUTO_CAP}개) 차면 멈춥니다.</p>
+   <div class="item-card"><h3>설치된 장치</h3><p>${dev?`${dev.name} · ${dev.sec}초마다 ${S.item} 1개`:'없음'}</p><p>보관 중: <b>${st.buf} / ${AUTO_CAP}</b> ${S.item}</p>
+    <button id="st-collect" ${st.buf?'':'disabled'}>전부 수거</button> ${dev?'<button id="st-remove">장치 회수</button>':''}</div>
+   <div class="panel-grid">${have.map(h=>`<div class="item-card"><h3>${h.d.name}</h3><p>${h.d.sec}초마다 1개 · 보유 ${h.n}개</p><button data-st-install="${h.i}" ${h.n?'':'disabled'}>설치${dev&&st.dev===h.d.tier?' (교체)':''}</button></div>`).join('')}</div>
+   <p class="sub">장치는 제작소(제작 목록)에서 만들 수 있습니다. 설치 시 기존 장치는 인벤토리로 돌아옵니다.</p>`;
+  $('st-collect').onclick=()=>{const s2=accrueStation(S.id);if(!s2.buf)return;addItem(S.item,s2.buf);toast(`${S.item} ×${s2.buf} 수거`);s2.buf=0;s2.last=Date.now();audio.sfx('equip');updateHud();save();stationPanel(S);};
+  const rm=$('st-remove');if(rm)rm.onclick=()=>{const s2=accrueStation(S.id);addItem(AUTO_DEVICES[s2.dev-1].name,1);s2.dev=0;save();stationPanel(S);};
+  c.querySelectorAll('[data-st-install]').forEach(b=>b.onclick=()=>{const d=AUTO_DEVICES[+b.dataset.stInstall],s2=accrueStation(S.id);if((state.inventory[d.name]||0)<1)return;
+    if(s2.dev)addItem(AUTO_DEVICES[s2.dev-1].name,1);spend(d.name,1);s2.dev=d.tier;s2.last=Date.now();audio.sfx('craft');toast(`${d.name} 설치 완료`);save();stationPanel(S);});
+}
+{const prevNear=nearTarget;nearTarget=function(){if(nearStation())return {type:'station'};return prevNear();};
+ const prevInter=interact;interact=function(){if(isPaused())return;const S=nearStation();if(S){stationPanel(S);audio.sfx('panel_open');return;}prevInter();};
+ const prevUpd=updateInteract;updateInteract=function(){const S=nearStation();if(S){const h=$('interact-hint');h.classList.remove('hidden');h.textContent=`F · ${S.label} 자동화 창`;return;}prevUpd();};
+ const prevTick=tickExpandedWorld;let sc=0;
+ tickExpandedWorld=function(dt){prevTick(dt);for(const k in stationMeshes)stationMeshes[k].gear.rotation.z+=dt*(state.autoStations[k]?.dev?1.5:0);
+   sc-=dt;if(sc>0)return;sc=1;for(const S of STATIONS){const st=accrueStation(S.id),m=stationMeshes[S.id].lamp.material,on=st.dev>0;m.color.setHex(st.buf>=AUTO_CAP?0xff5a3c:on?0x5aff8a:0x555555);m.emissive?.setHex?.(st.buf>=AUTO_CAP?0xff5a3c:on?0x2fd060:0x222222);}};}
+if(window.__dbg)Object.assign(window.__dbg,{STATIONS,AUTO_DEVICES,accrueStation,stationPanel,stationState,craftRecipes,enhProbs});
+
+
+// v2.9 — 상인 하락 방지권 가격: 기본가는 무기 강화 단계에 비례, 거기에 '최근 구매 횟수'만큼 ×1.25씩 누적 (5분마다 1회분 감소)
+state.ticketBuy??={n:0,t:Date.now()};
+const ticketRecent=()=>Math.max(0,(state.ticketBuy.n||0)-Math.floor((Date.now()-(state.ticketBuy.t||0))/300000));
+const ticketBase=()=>Math.round((300+7*state.weaponLevel*state.weaponLevel)/10)*10;
+const ticketPrice=()=>Math.round(ticketBase()*Math.pow(1.25,ticketRecent())/10)*10;
+{const prevOM=openMerchant,prevBuy=buyMerchant;
+ openMerchant=function(){for(const p of state.merchantStock)if(p.kind==='item'&&p.cid==='ticket'){p.price=ticketPrice();p.desc=`강화 실패·나락 시 단계 하락 방지 1회 · 기본가는 강화 단계에 비례, 최근 구매 ${ticketRecent()}회 (사면 비싸지고 5분마다 1회씩 회복)`;}prevOM();};
+ buyMerchant=function(i){const p=state.merchantStock[i];if(p&&p.cid==='ticket'&&state.gold>=p.price){const r=ticketRecent();state.ticketBuy={n:r+1,t:Date.now()};}prevBuy(i);};}
+if(window.__dbg)Object.assign(window.__dbg,{ticketPrice,ticketBase,ticketRecent,openMerchant:(...a)=>openMerchant(...a),spawnMerchant:(...a)=>spawnMerchant(...a),buyMerchant:(...a)=>buyMerchant(...a)});
