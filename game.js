@@ -2886,8 +2886,8 @@ function makeNode(type,x,z){
   const px=player.position.x,pz=player.position.z;for(const g of SITES){const v=Math.hypot(g.position.x-px,g.position.z-pz)<125;if(g.visible!==v)g.visible=v;}};}
 
 // ---- treasure chests (inside structures)
-function makeChest2(x,z,rare,ry,zk){
-  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry||0;
+function makeChest2(x,z,rare,ry,zk,y0=0){
+  const g=new THREE.Group();g.position.set(x,y0,z);g.rotation.y=ry||0;
   const body=rare?MT(0x3d3160):MT(0x6b4421),band=rare?GL(0xbca5ff,.5):MT(0xc9a04a),gold=rare?GL(0xd8c8ff,.7):MT(0xd7a94d);
   part(g,SG.box,body,0,.3,0,.95,.5,.65);const lid=part(g,SG.half,body,0,.55,0,1.05,.7,.7,0,Math.PI/2);lid.scale.set(1,1.05,1.15);
   for(const dx of [-.34,.34]){part(g,SG.box,band,dx,.3,0,.07,.54,.7);}part(g,SG.box,gold,0,.42,.34,.14,.2,.06);
@@ -2909,12 +2909,12 @@ function cabin(x,z,ry){const S=sub(x,z,ry);
   part(S,SG.box,STONE2,0,.2,0,5,.4,4);part(S,SG.box,WOOD,0,1.5,0,4.6,2.2,3.6);
   for(const dx of [-2.3,2.3])for(const dz of [-1.8,1.8])part(S,SG.cyl,WOOD2,dx,1.5,dz,.17,2.3,.17);
   for(const y of [.8,1.5,2.2])part(S,SG.box,WOOD2,0,y,0,4.7,.07,3.7);
-  for(const sg of [-1,1])part(S,SG.box,MT(0x8a4a30),0,3.05,sg*1.0,5.6,.18,2.5,0,0,sg*-.62);
+  for(const sg of [-1,1])part(S,SG.box,MT(0x8a4a30),0,3.05,sg*1.0,5.6,.18,2.5,0,0,sg*.62);
   part(S,SG.box,WOOD2,0,3.75,0,5.6,.14,.2);part(S,SG.box,STONE,1.6,3.5,-.8,.7,1.6,.7);
   part(S,SG.box,DARK,0,1.1,1.82,.95,1.6,.1);for(const dx of [-1.5,1.5])part(S,SG.box,GL(0xffe39a,.9),dx,1.6,1.82,.6,.6,.08);
   torch(S,-1.2,2.4);return S;}
 function logPile(x,z,ry=0){const S=sub(x,z,ry);for(let r=0;r<3;r++)for(let i=0;i<4-r;i++)part(S,SG.cyl,MT(r%2?0x7a5634:0x6b4a2c),-1+i*.52+r*.26,.22+r*.4,0,.22,2.2,.22,0,Math.PI/2);return S;}
-function mineEntrance(x,z,ry,tag){const S=sub(x,z,ry);
+function mineEntrance(x,z,ry,tag){const S=sub(x,z,ry);lastMine=S;
   const rc=tag==='ice'?MT(0xaad8ec):tag==='lava'?MT(0x2b2523):tag==='sand'?MT(0xb08850):STONE2;
   part(S,SG.rock,rc,0,2.0,-2.5,4.6,3.8,3.2,.4);part(S,SG.rock,rc,-3.6,1.3,-1,2.4,2.2,2.2,1);part(S,SG.rock,rc,3.6,1.3,-1,2.4,2.2,2.2,2);part(S,SG.rock,rc,0,3.4,-3.4,3,2.2,2.2,3);
   part(S,SG.box,DARK,0,1.2,.1,2.4,2.4,.6);for(const dx of [-1.35,1.35])part(S,SG.box,WOOD,dx,1.4,.55,.28,2.9,.28);part(S,SG.box,WOOD,0,2.85,.55,3.2,.3,.3);
@@ -2922,13 +2922,17 @@ function mineEntrance(x,z,ry,tag){const S=sub(x,z,ry);
   for(const dx of [-.55,.55])part(S,SG.box,IRON,dx,.08,3.2,.08,.08,5.4);for(let i=0;i<6;i++)part(S,SG.box,WOOD2,0,.05,.8+i*.9,1.5,.06,.18);
   part(S,SG.box,IRON,0,.6,3.6,.9,.5,1.1);for(const dz of [3.2,4.0])for(const dx of [-.5,.5])part(S,SG.cyl,STONE2,dx,.2,dz,.2,.1,.2,0,Math.PI/2);
   torch(S,-2.2,1.5);torch(S,2.2,1.5);return S;}
-function oreWall(x,z,types){types.forEach((t,i)=>{const dx=(i-(types.length-1)/2)*8;makeNode(t,x+dx,z);makeNode(t,x+dx+2.6,z+3.2);});}
+let lastMine=null;
+function oreWall(x,z,types){
+  if(lastMine&&Math.hypot(lastMine.position.x-x,lastMine.position.z-z)<3){   // beside the mine mouth, clear of the rock pile, torches and rails
+    const S=lastMine;types.forEach((t,i)=>{const sg=types.length===1?1:(i%2?1:-1),k=i>>1;const [ax,az]=ROT(S,sg*(6.8+3.4*k),1.4+.8*k),[bx,bz]=ROT(S,sg*(5.6+3.4*k),4.6+.8*k);makeNode(t,ax,az);makeNode(t,bx,bz);});lastMine=null;return;}
+  types.forEach((t,i)=>{const dx=(i-(types.length-1)/2)*8;makeNode(t,x+dx,z);makeNode(t,x+dx+2.6,z+3.2);});}
 function herbGarden(x,z,types){const S=sub(x,z,0);
   fenceRun(S,-6,-4.5,6,-4.5);fenceRun(S,-6,4.5,6,4.5);fenceRun(S,-6,-4.5,-6,4.5);fenceRun(S,6,-4.5,6,-1.2);fenceRun(S,6,1.2,6,4.5);
   for(let i=0;i<3;i++)for(let j=0;j<2;j++){const bx=-3.6+i*3.6,bz=-2.1+j*4.2;part(S,SG.box,MT(0x3a2a1c),bx,.12,bz,2.6,.24,1.6);part(S,SG.box,WOOD2,bx,.2,bz,2.8,.08,.1);makeNode(types[(i+j)%types.length],S.position.x+bx,S.position.z+bz);}
   part(S,SG.cyl,STONE,0,.35,0,.9,.7,.9);part(S,SG.box,WOOD,-.85,1.5,0,.12,2.2,.12);part(S,SG.box,WOOD,.85,1.5,0,.12,2.2,.12);part(S,SG.box,MT(0x8a4a30),0,2.7,0,2.2,.15,1.4);
   part(S,SG.tor,GL(0xffe39a,.5),0,.5,0,.9,.9,.9,0,0,Math.PI/2);torch(S,5.4,-3.6);return S;}
-function grove(x,z,types,n){for(let i=0;i<n;i++){const a=i/n*6.28+.3,r=3.5+(i%2)*2.6;makeNode(types[i%types.length],x+Math.cos(a)*r,z+Math.sin(a)*r);}}
+function grove(x,z,types,n,r0=3.5,r1=6.1){for(let i=0;i<n;i++){const a=i/n*6.28+.3,r=i%2?r1:r0;makeNode(types[i%types.length],x+Math.cos(a)*r,z+Math.sin(a)*r);}}
 function stonering(x,z,r,n,c){const S=sub(x,z,0);for(let i=0;i<n;i++){const a=i/n*6.28;part(S,SG.box,STONE,Math.cos(a)*r,.9,Math.sin(a)*r,.6,1.8+((i*7)%3)*.4,.45,-a);}if(c)part(S,SG.dsc,GL(c,.5),0,.04,0,r-.6,1,r-.6,0,0,-Math.PI/2);return S;}
 function pyramid(x,z,zk){const S=sub(x,z,0),sz=[20,16.5,13,9.5,6];
   sz.forEach((w,i)=>{part(S,SG.box,i%2?MT(0xc9a460):MT(0xd8b574),0,1.1+i*2.2,0,w,2.2,w);});part(S,SG.oct,GL(0xffd04a,1.4),0,12.8,0,1.1,1.6,1.1);
@@ -2940,10 +2944,10 @@ function templeHall(x,z,zk,ry=0){const S=sub(x,z,ry),col=MT(0xcfc3a0);
   for(let i=0;i<3;i++)part(S,SG.box,MT(0x9a8f78),0,.25+i*.5,i*-.2,16-i*1.2,.5,10-i*.8);
   for(const sz of [-3.6,3.6])for(let i=0;i<6;i++){const px=-7+i*2.8;part(S,SG.cyl,col,px,3.4,sz,.65,5.6,.65);part(S,SG.box,MT(0xa89c80),px,.9,sz,1.5,.4,1.5);part(S,SG.box,MT(0xa89c80),px,6.4,sz,1.6,.4,1.6);}
   part(S,SG.box,MT(0xa89c80),0,6.9,-3.6,17,.6,1.3);part(S,SG.box,MT(0xa89c80),0,6.9,3.6,17,.6,1.3);
-  for(const sg of [-1,1])part(S,SG.box,MT(0xb8ac8c),0,8.0,sg*1.9,18,.5,4.4,0,0,sg*-.35);
+  for(const sg of [-1,1])part(S,SG.box,MT(0xb8ac8c),0,8.0,sg*1.9,18,.5,4.4,0,0,sg*.35);
   part(S,SG.box,GL(0xffc15a,.7),0,9.2,0,18,.2,.5);
   part(S,SG.box,STONE,0,.9,-1.5,3.2,1.2,1.6);part(S,SG.sph,GL(0xffd98a,1.6),0,2.2,-1.5,.6,.6,.6);torch(S,-3,-1.5,0xffc15a,2.4);torch(S,3,-1.5,0xffc15a,2.4);
-  const [cx,cz]=ROT(S,-6,-2.6),[cx2,cz2]=ROT(S,6,-2.6);makeChest2(cx,cz,true,ry,zk);makeChest2(cx2,cz2,false,ry,zk);return S;}
+  const [cx,cz]=ROT(S,-6,-6.6),[cx2,cz2]=ROT(S,6,-6.6);makeChest2(cx,cz,true,ry,zk);makeChest2(cx2,cz2,false,ry,zk);return S;}
 function oasis(x,z){const S=sub(x,z,0);part(S,SG.dsc,GL(0x2f9ad8,.35),0,.05,0,6,1,4.2,0,0,-Math.PI/2);
   for(let i=0;i<12;i++){const a=i/12*6.28;part(S,SG.rock,STONE,Math.cos(a)*6.1,.25,Math.sin(a)*4.3,.6,.35,.6,a);}
   for(let k=0;k<4;k++){const a=k*1.6+.5,px=Math.cos(a)*7.2,pz=Math.sin(a)*5.2,lean=.2;
@@ -2980,12 +2984,12 @@ function gazebo(x,z,zk){const S=sub(x,z,0);part(S,SG.cyl,MT(0xe9f0fa),0,.35,0,6,
   for(let i=0;i<6;i++){const a=i/6*6.28;part(S,SG.cyl,MT(0xffffff),Math.cos(a)*4.4,2.8,Math.sin(a)*4.4,.35,4.2,.35);part(S,SG.sph,GL(0xffe28a,.9),Math.cos(a)*4.4,5.0,Math.sin(a)*4.4,.4,.4,.4);}
   part(S,SG.tor,GL(0xffe28a,.8),0,5.0,0,4.4,4.4,4.4,0,0,Math.PI/2);part(S,SG.hemi,MT(0xbfe0ff),0,5.1,0,4.6,2.8,4.6);part(S,SG.oct,GL(0xfff0a0,1.6),0,8.4,0,.6,1.0,.6);
   part(S,SG.sph,MT(0xffffff,0),-6,.4,-4,5,1.4,3);part(S,SG.sph,MT(0xffffff,0),6,.3,4,4,1.2,3);
-  makeChest2(x,z-1.2,true,0,zk);makeChest2(x+2.0,z+1.4,false,0,zk);return S;}
+  makeChest2(x,z-1.2,true,0,zk,.82);makeChest2(x+2.0,z+1.4,false,0,zk,.82);return S;}
 function throneRuin(x,z,zk){const S=sub(x,z,0);part(S,SG.box,STONE,0,.4,0,9,.8,7);part(S,SG.box,STONE,0,.95,-.5,6.5,.3,5);
   part(S,SG.box,STONE2,0,1.7,-2.4,2.2,1.4,1.4);part(S,SG.box,STONE2,0,3.4,-2.9,2.4,4.4,.7);part(S,SG.oct,GL(0xc9b6ff,1.3),0,6.0,-2.9,.5,.8,.5);
   for(const [px,pz,h,t] of [[-4,-3,5,0],[4,-3,3,.4],[-4,3,2.5,0],[4,3,4,-.3]]){part(S,SG.cyl,MT(0x8a8794),px,h/2,pz,.6,h,.6,0,t);part(S,SG.box,MT(0x6f6c79),px,.15,pz,1.5,.3,1.5);}
   part(S,SG.cyl,MT(0x8a8794),-6,.5,2,.55,5,.55,0,0,Math.PI/2);
-  torch(S,-2.6,2.6,0xc9b6ff,2);torch(S,2.6,2.6,0xc9b6ff,2);makeChest2(x,z+1.2,true,0,zk);return S;}
+  torch(S,-2.6,2.6,0xc9b6ff,2);torch(S,2.6,2.6,0xc9b6ff,2);makeChest2(x,z+5.2,true,0,zk);return S;}
 function fairyTree(x,z,zk){const S=sub(x,z,0);
   part(S,SG.cyl,MT(0x4a3524),0,4.8,0,1.5,9.6,1.5);for(const a of [0,2.1,4.2])part(S,SG.cyl,MT(0x4a3524),Math.cos(a)*1.6,.8,Math.sin(a)*1.6,.55,1.8,.55,0,Math.cos(a)*-.9,Math.sin(a)*.9);
   for(const [px,py,pz,r] of [[0,10.8,0,4.6],[2.8,9.6,1,3.2],[-2.6,9.8,-1.4,3.4],[.6,12.4,.8,3],[-1.2,9,2.8,2.8]])part(S,SG.sph,MT(0x2f7a46,0),px,py,pz,r,r*.7,r);
@@ -3001,17 +3005,17 @@ function warpTower(x,z){const S=sub(x,z,0);part(S,SG.cyl,STONE2,0,3.5,0,1.4,7,1.
 
 // ---- placement: every gathering site lives where its material makes sense
 // forest
-cabin(-34,24,.6);logPile(-30,29,.3);logPile(-38,19,1.2);grove(-34,24,['나무'],7);
+cabin(-34,24,.6);logPile(-30,29,.3);logPile(-38,19,1.2);grove(-34,24,['나무'],7,7.4,9.6);
 herbGarden(33,-27,['약초']);
-mineEntrance(-31,-36,.3);oreWall(-31,-34.4,['광석','구리 광맥']);oreWall(-31,-29.5,['광석','광석']);
+mineEntrance(-31,-36,.3);oreWall(-31,-34.4,['광석','구리 광맥','광석','광석']);
 fairyTree(36,32,'forest');
 // crystal
 mineEntrance(-30,-92,-.2);oreWall(-30,-90.4,['수정','심층 수정맥']);
 mineEntrance(33,-90,.2);oreWall(33,-88.4,['은 광맥','수정']);
 crystalSpire(0,-136,0x7fe8ff,10,'crystal',true);
 // ruins
-quarry(-100,-52);oreWall(-100,-58,['은 광맥','은 광맥']);
-stonering(-122,36,6.5,9,0x9dffb0);grove(-122,36,['고목'],5);
+quarry(-100,-52);oreWall(-100,-63,['은 광맥','은 광맥']);
+stonering(-122,36,6.5,9,0x9dffb0);grove(-122,36,['고목'],5,3.4,3.4);
 herbGarden(-86,32,['약초','독초']);
 throneRuin(-132,-80,'ruins');
 // snow
@@ -3019,7 +3023,7 @@ mineEntrance(-33,98,.3,'ice');oreWall(-33,99.6,['서리 광맥','심층 수정�
 greenhouse(33,100,'snow');
 iceFort(0,134,'snow');
 // volcano
-forgeHall(100,-42,'volcano');oreWall(100,-48,['화산 광맥','구리 광맥']);
+forgeHall(100,-42,'volcano');oreWall(100,-52,['화산 광맥','구리 광맥']);
 mineEntrance(112,62,-.3,'lava');oreWall(112,63.6,['화산 광맥','광석']);
 obeliskRing(136,100,0xff7a2a,'volcano');
 // desert
@@ -3027,8 +3031,8 @@ oasis(80,-80);makeNode('선인장',72,-74);makeNode('선인장',88,-86);makeNode
 mineEntrance(82,-132,0,'sand');oreWall(82,-130.4,['사암 광맥','사암 광맥']);
 pyramid(128,-128,'desert');
 // swamp
-stiltHut(-80,80,.4);grove(-80,80,['독초','독버섯'],8);
-grove(-135,80,['독버섯','독초'],8);stonering(-135,80,2.2,5,0x8aff6a);
+stiltHut(-80,80,.4);grove(-80,80,['독초','독버섯'],8,8.4,10.6);
+grove(-135,80,['독버섯','독초'],8,4.8,6.8);stonering(-135,80,2.2,5,0x8aff6a);
 obeliskRing(-130,135,0x8aff6a,'swamp');grove(-82,134,['고목'],4);
 // portal worlds
 templeHall(722,-338,'temple');oreWall(666,-268,['황금 광맥','황금 광맥']);grove(668,-336,['약초'],4);
@@ -3037,8 +3041,8 @@ obeliskRing(722,342,0xd04dff,'abyss');oreWall(666,266,['심연 결정','심연 �
 
 // more chests tucked into the structures
 for(const [x,z,rare,zk] of [[-37.5,27,false,'forest'],[-27.5,-31,false,'forest'],[33,-21,false,'forest'],[-26.5,-89,false,'crystal'],[36.5,-87,false,'crystal'],
-  [-94,-56,false,'ruins'],[-122,36,true,'ruins'],[-86,38,false,'ruins'],[-29.5,100.5,false,'snow'],[116,66,false,'volcano'],[104,-37,false,'volcano'],
-  [86,-128,false,'desert'],[80,-76,false,'desert'],[-80,86,false,'swamp'],[-135,84,true,'swamp'],[668,-262,false,'temple'],[668,-34,false,'sky'],[666,270,false,'abyss']])makeChest2(x,z,rare,0,zk);
+  [-94,-56,false,'ruins'],[-122,36,true,'ruins'],[-86,38,false,'ruins'],[-29.5,100.5,false,'snow'],[101,65.4,false,'volcano'],[104,-37,false,'volcano'],
+  [72.5,-128,false,'desert'],[80,-76,false,'desert'],[-80,86,false,'swamp'],[-135,80,true,'swamp'],[668,-262,false,'temple'],[664.2,-33,false,'sky'],[667.5,273,false,'abyss']])makeChest2(x,z,rare,0,zk);
 
 // ---- better town houses + zone gates
 {const walls=[0xd9c7a0,0xc7b08c,0xe2d3b4,0xb9a07c],roofs=[0x9b4b3a,0x3f6c8c,0x6a8a4a,0x8a5a8c];
@@ -3056,8 +3060,31 @@ function zoneGate2(x,z,alongX,color){const S=sub(x,z,alongX?0:Math.PI/2),st=MT(0
   part(S,SG.box,MT(color===0xff7a2a?0x3a2a28:0x2e3440),-3.0,5.2,.1,.1,2.2,.1);torch(S,-7.2,1.6,color,2.0);torch(S,7.2,1.6,color,2.0);return S;}
 zoneGate2(0,-60,true,ZONES.crystal.accent);zoneGate2(0,60,true,ZONES.snow.accent);zoneGate2(-60,0,false,ZONES.ruins.accent);zoneGate2(60,0,false,ZONES.volcano.accent);
 zoneGate2(60,-60,true,ZONES.desert.accent);zoneGate2(-60,60,true,ZONES.swamp.accent);
+
+// ---- v2.9.2: clear the random scenery (trees, rocks, crystals, pillars…) that was scattered underneath structures, nodes and chests
+{
+  const gset=new Set(Object.values(G)),parts=[];
+  for(const g of SITES){const c=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y);
+    for(const m of g.children){const gn=m.geometry.constructor.name,top=m.position.y+m.scale.y*.5,bot=m.position.y-m.scale.y*.5;
+      if(top<.5||bot>2.5||gn==='CircleGeometry'||gn==='TorusGeometry')continue;
+      parts.push({x:g.position.x+m.position.x*c+m.position.z*sn,z:g.position.z-m.position.x*sn+m.position.z*c,ry:g.rotation.y+m.rotation.y,sx:m.scale.x,sz:m.scale.z,
+        box:gn==='BoxGeometry'&&Math.abs(m.rotation.x)<.05&&Math.abs(m.rotation.z)<.05});}}
+  const hitParts=(x,z,rad)=>{for(const p of parts){const dx=x-p.x,dz=z-p.z;
+    if(p.box){const c=Math.cos(p.ry),sn=Math.sin(p.ry),lx=dx*c-dz*sn,lz=dx*sn+dz*c;if(Math.abs(lx)<p.sx/2+rad&&Math.abs(lz)<p.sz/2+rad)return true;}
+    else if(Math.hypot(dx,dz)<(p.sx+p.sz)/4+rad)return true;}return false;};
+  const near=(arr,x,z,r)=>arr.some(o=>Math.hypot(o.x-x,o.z-z)<r);
+  const nodePts=nodes.map(n=>({x:n.mesh.position.x,z:n.mesh.position.z})),chestPts=treasureChests.map(c=>({x:c.group.position.x,z:c.group.position.z}));
+  let removed=0;
+  for(const o of [...scene.children]){
+    if(!o.geometry||!gset.has(o.geometry))continue;
+    const m=Math.max(o.scale.x,o.scale.z),r=Math.min(3,(o.geometry===G.box?.5:.7)*m)+.6;
+    if(hitParts(o.position.x,o.position.z,r)||near(nodePts,o.position.x,o.position.z,r+1.2)||near(chestPts,o.position.x,o.position.z,r+.8)){scene.remove(o);removed++;}}
+  window.clearPropsAround=(x,z,rad)=>{for(const o of [...scene.children]){if(o.geometry&&gset.has(o.geometry)&&Math.hypot(o.position.x-x,o.position.z-z)<rad+Math.min(3,.6*Math.max(o.scale.x,o.scale.z)))scene.remove(o);}};
+  if(window.__dbg)window.__dbg.clutterRemoved=removed;
+}
+if(window.__dbg)window.__dbg.SITES=SITES;
 } // end v2.3 structures
-if(window.__dbg)Object.assign(window.__dbg,{nodes,treasureChests});
+if(window.__dbg)Object.assign(window.__dbg,{nodes,treasureChests,scene});
 
 
 // =====================================================================================
@@ -3442,11 +3469,11 @@ const AUTO_DEVICES=[
 const AUTO_CAP=300;
 for(const d of AUTO_DEVICES)if(!craftRecipes.some(r=>r.name===d.name))craftRecipes.push({name:d.name,desc:d.desc+` (보관 최대 ${AUTO_CAP}개, 수거 필요)`,req:d.req});
 const STATIONS=[
-  {id:'forest_iron',label:'숲 철광석 채집소',item:'철광석',pos:[-24,-32],zone:'forest'},
+  {id:'forest_iron',label:'숲 철광석 채집소',item:'철광석',pos:[-26,-26.5],zone:'forest'},
   {id:'volcano_iron',label:'화산 철광석 채집소',item:'철광석',pos:[118,58],zone:'volcano'},
-  {id:'crystal_mana',label:'수정 광산 마력 결정 채집소',item:'마력 결정',pos:[-24,-90],zone:'crystal'},
-  {id:'snow_frost',label:'설원 서리 결정 채집소',item:'서리 결정',pos:[-26,97],zone:'snow'},
-  {id:'desert_silver',label:'사막 은 광석 채집소',item:'은 광석',pos:[76,-128],zone:'desert'},
+  {id:'crystal_mana',label:'수정 광산 마력 결정 채집소',item:'마력 결정',pos:[-20.2,-84.9],zone:'crystal'},
+  {id:'snow_frost',label:'설원 서리 결정 채집소',item:'서리 결정',pos:[-21,99.5],zone:'snow'},
+  {id:'desert_silver',label:'사막 은 광석 채집소',item:'은 광석',pos:[93,-127],zone:'desert'},
   {id:'temple_deep',label:'신전 심층 수정 채집소',item:'심층 수정',pos:[660,-262],zone:'temple'},
   {id:'abyss_deep',label:'심연 심층 수정 채집소',item:'심층 수정',pos:[660,262],zone:'abyss'}
 ];
@@ -3458,6 +3485,7 @@ function accrueStation(id){
   return st;
 }
 const stationMeshes={};
+for(const S of STATIONS)window.clearPropsAround?.(S.pos[0],S.pos[1],2.6);
 {const wood=new THREE.MeshStandardMaterial({color:0x6b4a2b,roughness:.9}),metal=new THREE.MeshStandardMaterial({color:0x8d949e,metalness:.7,roughness:.4});
  for(const S of STATIONS){
    const g=new THREE.Group();g.position.set(S.pos[0],0,S.pos[1]);
