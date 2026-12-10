@@ -3529,3 +3529,119 @@ const ticketPrice=()=>Math.round(ticketBase()*Math.pow(1.25,ticketRecent())/10)*
  openMerchant=function(){for(const p of state.merchantStock)if(p.kind==='item'&&p.cid==='ticket'){p.price=ticketPrice();p.desc=`강화 실패·나락 시 단계 하락 방지 1회 · 기본가는 강화 단계에 비례, 최근 구매 ${ticketRecent()}회 (사면 비싸지고 5분마다 1회씩 회복)`;}prevOM();};
  buyMerchant=function(i){const p=state.merchantStock[i];if(p&&p.cid==='ticket'&&state.gold>=p.price){const r=ticketRecent();state.ticketBuy={n:r+1,t:Date.now()};}prevBuy(i);};}
 if(window.__dbg)Object.assign(window.__dbg,{ticketPrice,ticketBase,ticketRecent,openMerchant:(...a)=>openMerchant(...a),spawnMerchant:(...a)=>spawnMerchant(...a),buyMerchant:(...a)=>buyMerchant(...a)});
+
+
+// =====================================================================================
+// v3.0 — Admin panel (password protected). Open: tap the gold counter (or the intro footer) 7 times quickly, or press ` (backquote).
+//        NOTE: this is a client-side game, so the password only keeps casual players out; anyone who reads game.js can bypass it.
+// =====================================================================================
+const ADMIN_HASH='06450fbf969aadb622e7fd8f614e2b71c1823c725213dbc426ea20a7fa0b96f9';
+const adm={god:false,one:false,speed:1,unlocked:false,fails:0,lockUntil:0};
+function sha256(msg){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=[...new TextEncoder().encode(msg)],l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<b.length;o+=64){const w=new Array(64);for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+    for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+    let [A,B,C,D,E,F,G_,H]=h;
+    for(let i=0;i<64;i++){const S1=rr(E,6)^rr(E,11)^rr(E,25),ch=(E&F)^(~E&G_),t1=(H+S1+ch+K[i]+w[i])|0,S0=rr(A,2)^rr(A,13)^rr(A,22),mj=(A&B)^(A&C)^(B&C),t2=(S0+mj)|0;H=G_;G_=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;}
+    h=[(h[0]+A)|0,(h[1]+B)|0,(h[2]+C)|0,(h[3]+D)|0,(h[4]+E)|0,(h[5]+F)|0,(h[6]+G_)|0,(h[7]+H)|0];
+  }
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+}
+{ // hooks for god mode / one-hit / speed
+  const pH=hurtPlayer;hurtPlayer=function(...a){if(adm.god)return;return pH.apply(this,a);};
+  const pD=damageEnemy;damageEnemy=function(e,a){if(adm.one&&!e.dead)a=Math.max(a,e.hp+1);return pD(e,a);};
+  const pA=armorBonuses;armorBonuses=function(){const b=pA();if(adm.speed!==1)b.speed*=adm.speed;return b;};
+}
+function adminKnownItems(){
+  const s=new Set(Object.keys(state.inventory));
+  for(const r of craftRecipes)Object.keys(r.req||{}).forEach(k=>s.add(k));
+  for(const r of armorRecipes)Object.keys(r.req||{}).forEach(k=>s.add(k));
+  for(const k of ARMOR_SETS||[]){if(k.a)s.add(k.a);if(k.b)s.add(k.b);}
+  for(const c of CONSUMABLES)s.add(c.name);
+  ['하락 방지권','강화 부적','정예 몬스터 핵','빛나는 파편'].forEach(k=>s.add(k));
+  return [...s].sort((a,b)=>a.localeCompare(b,'ko'));
+}
+function adminRefresh(){recalcMaxHp();updateHud();save();adminPanel();}
+function adminLogin(msg=''){
+  $('panel-backdrop').classList.remove('hidden');const c=$('panel-content');
+  c.innerHTML=`<h2>🔒 관리자</h2><p class="sub">비밀번호를 입력하세요.</p>${msg?`<p style="color:#ff8a8a">${msg}</p>`:''}<input id="adm-pw" type="password" autocomplete="off" style="font-size:16px;padding:8px;width:min(260px,80%)"> <button id="adm-go">확인</button>`;
+  c.onkeydown=e=>e.stopPropagation();c.onkeyup=e=>e.stopPropagation();
+  const go=()=>{
+    if(Date.now()<adm.lockUntil){adminLogin(`${Math.ceil((adm.lockUntil-Date.now())/1000)}초 뒤에 다시 시도하세요.`);return;}
+    if(sha256('weapon-evolution:'+$('adm-pw').value)===ADMIN_HASH){adm.unlocked=true;adm.fails=0;adminPanel();}
+    else{adm.fails++;if(adm.fails>=5){adm.lockUntil=Date.now()+60000;adm.fails=0;}adminLogin('비밀번호가 틀렸습니다.');}
+  };
+  $('adm-go').onclick=go;$('adm-pw').onkeydown=e=>{if(e.key==='Enter')go();};setTimeout(()=>$('adm-pw')?.focus(),50);
+}
+function adminOpen(){adm.unlocked?adminPanel():adminLogin();}
+function adminPanel(){
+  const c=$('panel-content'),top=c.scrollTop;$('panel-backdrop').classList.remove('hidden');
+  const items=adminKnownItems(),zones=['town','forest','crystal','ruins','snow','volcano'],bossKeys=Object.keys(ZONE_BOSSES);
+  const btn=(a,l,x='')=>`<button data-adm="${a}" ${x}>${l}</button>`;
+  const row=(t,h)=>`<div class="item-card"><h3>${t}</h3>${h}</div>`;
+  c.innerHTML=`<h2>🛠 관리자 패널</h2><p class="sub">Lv.${state.level} · ${state.gold.toLocaleString()}G · 무기 +${state.weaponLevel} · 회차 NG+${state.ngPlus||0}</p>
+  <div class="panel-grid">
+  ${row('골드',[1e5,1e6,1e7,1e8].map(v=>btn('gold',`+${(v).toLocaleString()}`,`data-v="${v}"`)).join(' ')+btn('goldset','0으로'))}
+  ${row('레벨',`<input id="adm-lv" type="number" min="1" max="${MAX_LEVEL}" value="${state.level}" style="width:70px"> ${btn('level','설정')} ${btn('hp','체력 회복')} ${btn('statreset','스탯 초기화')}`)}
+  ${row('무기 강화',`<input id="adm-enh" type="number" min="0" max="${MAX_ENH}" value="${state.weaponLevel}" style="width:70px"> ${btn('enh','설정')} ${btn('allweapons','무기 전부 해금')}<br>${btn('tickets','방지권 +20')} ${btn('charms','강화 부적 +20')} ${btn('ticketreset','상인 방지권 가격 초기화')}`)}
+  ${row('아이템 지급',`<select id="adm-item" style="max-width:100%">${items.map(i=>`<option>${i}</option>`).join('')}</select> ×<input id="adm-qty" type="number" value="100" style="width:70px"> ${btn('give','지급')}<br>${btn('allmats','모든 재료 ×500')}`)}
+  ${row('유물',Object.entries(RELICS).map(([k,r])=>`<label style="display:block"><input type="checkbox" data-relic="${k}" ${state.relics.includes(k)?'checked':''}> ${r.name} <small>(${RELIC_RARITY[k]||'일반'})</small></label>`).join('')+btn('allrelics','전부 지급')+' '+btn('norelics','전부 회수'))}
+  ${row('방어구',`<select id="adm-set">${ARMOR_SETS.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('')}</select> ${btn('equipset','세트 제작+장착')} <br><input id="adm-alv" type="number" min="0" max="${ARMOR_MAX}" value="${ARMOR_MAX}" style="width:60px"> ${btn('armorlv','전체 방어구 강화 단계 설정')} ${btn('allarmor','방어구 전부 제작')}`)}
+  ${row('이동',zones.map(z=>btn('tp',z,`data-v="${z}"`)).join(' ')+'<br>'+btn('tp','desert','data-v="desert"')+' '+btn('tp','swamp','data-v="swamp"')+' '+PORTAL_WORLDS.map(w=>btn('world',w.key,`data-v="${w.key}"`)).join(' ')+'<br>'+btn('leaveworld','포털 월드에서 나가기'))}
+  ${row('보스',bossKeys.map(k=>btn('boss',k,`data-v="${k}"`)).join(' ')+'<br>'+btn('finalboss','최종 보스')+' '+btn('unlockfinal','지역 보스 9종 처치 기록')+' '+btn('finalreset','오메가 쿨타임 초기화')+' '+btn('killboss','보스 제거')+'<br>회차 NG+ <input id="adm-ng" type="number" min="0" value="${state.ngPlus||0}" style="width:60px"> '+btn('ng','설정'))}
+  ${row('전투 · 월드',`${btn('god',adm.god?'무적 ON (끄기)':'무적 OFF (켜기)')} ${btn('one',adm.one?'원킬 ON (끄기)':'원킬 OFF (켜기)')}<br>이동속도 ×<input id="adm-spd" type="number" step="0.1" min="0.5" max="4" value="${adm.speed}" style="width:60px"> ${btn('speed','적용')}<br>${btn('killall','일반 몬스터 전부 제거')} ${btn('merchant','상인 소환')} ${btn('save','저장')}`)}
+  ${row('위험',btn('wipe','세이브 삭제(확인 필요)'))}
+  </div><p class="sub">닫으려면 패널 바깥을 누르거나 닫기 버튼을 사용하세요. 이 패널은 이 기기에서만 동작합니다.</p>`;
+  c.scrollTop=top;c.onkeydown=e=>e.stopPropagation();c.onkeyup=e=>e.stopPropagation();
+  const num=id=>+$(id).value;
+  c.querySelectorAll('[data-relic]').forEach(x=>x.onchange=()=>{const k=x.dataset.relic;state.relics=state.relics.filter(r=>r!==k);if(x.checked)state.relics.push(k);save();});
+  c.querySelectorAll('[data-adm]').forEach(b=>b.onclick=()=>{
+    const a=b.dataset.adm,v=b.dataset.v;
+    switch(a){
+      case 'gold':state.gold+=+v;state.goldEarned=(state.goldEarned||0)+(+v);break;
+      case 'goldset':state.gold=0;break;
+      case 'level':{state.level=Math.max(1,Math.min(MAX_LEVEL,num('adm-lv')|0));state.xp=0;recalcMaxHp();state.hp=state.maxHp;break;}
+      case 'hp':recalcMaxHp();state.hp=state.maxHp;break;
+      case 'statreset':state.stats={str:0,vit:0,agi:0,int:0,luk:0};break;
+      case 'enh':{const L=Math.max(0,Math.min(MAX_ENH,num('adm-enh')|0));state.weaponLevel=L;state.bestEnhancement=Math.max(state.bestEnhancement||0,L);state.weaponCaps??={};state.weaponCaps[state.weaponName]=Math.max(state.weaponCaps[state.weaponName]||0,L);buildWeapon();break;}
+      case 'allweapons':state.ownedWeapons=weaponTypes.map(w=>w.name);break;
+      case 'tickets':addItem('하락 방지권',20);break;
+      case 'charms':addItem('강화 부적',20);break;
+      case 'ticketreset':state.ticketBuy={n:0,t:Date.now()};break;
+      case 'give':addItem($('adm-item').value,Math.max(1,num('adm-qty')|0));break;
+      case 'allmats':adminKnownItems().forEach(k=>addItem(k,500));break;
+      case 'allrelics':state.relics=Object.keys(RELICS);break;
+      case 'norelics':state.relics=[];break;
+      case 'equipset':{const s=num('adm-set')|0;for(const r of armorRecipes)if(r.set===s){if(!state.armorCrafted.includes(r.name))state.armorCrafted.push(r.name);state.armor[r.slot]=r.name;}break;}
+      case 'armorlv':{const L=Math.max(0,Math.min(ARMOR_MAX,num('adm-alv')|0));for(const r of armorRecipes){if(!state.armorCrafted.includes(r.name))state.armorCrafted.push(r.name);state.armorLv[r.name]=L;}break;}
+      case 'allarmor':for(const r of armorRecipes)if(!state.armorCrafted.includes(r.name))state.armorCrafted.push(r.name);break;
+      case 'tp':{if(v==='desert'){player.position.set(90,0,-100);snapCamera();}else if(v==='swamp'){player.position.set(-90,0,100);snapCamera();}else travelTo(v);$('panel-backdrop').classList.add('hidden');return;}
+      case 'world':{enterWorld(v);$('panel-backdrop').classList.add('hidden');return;}
+      case 'leaveworld':if(player.position.x>500)leaveWorld();$('panel-backdrop').classList.add('hidden');return;
+      case 'boss':{if(boss)despawnBoss(boss);const d=ZONE_BOSSES[v];player.position.set(d.arena[0]+10,0,d.arena[1]);snapCamera();spawnZoneBoss(v);$('panel-backdrop').classList.add('hidden');return;}
+      case 'finalboss':{if(boss)despawnBoss(boss);state.finalAt=0;player.position.set(660,0,300);snapCamera();spawnFinalBoss();$('panel-backdrop').classList.add('hidden');return;}
+      case 'unlockfinal':ZB9.forEach(k=>state.zoneBossKills[k]=Math.max(1,state.zoneBossKills[k]||0));break;
+      case 'finalreset':state.finalAt=0;break;
+      case 'killboss':if(boss)despawnBoss(boss);break;
+      case 'ng':state.ngPlus=Math.max(0,num('adm-ng')|0);break;
+      case 'god':adm.god=!adm.god;break;
+      case 'one':adm.one=!adm.one;break;
+      case 'speed':adm.speed=Math.max(.5,Math.min(4,num('adm-spd')||1));break;
+      case 'killall':for(const e of [...enemies]){if(e.boss)continue;e.dead=true;scene.remove(e.group);}break;
+      case 'merchant':spawnMerchant();break;
+      case 'save':save();toast('저장했습니다.');return;
+      case 'wipe':if(b.dataset.armed){localStorage.removeItem(saveKey);location.reload();return;}b.dataset.armed=1;b.textContent='정말 삭제? 한 번 더 누르세요';return;
+    }
+    toast('적용: '+b.textContent.trim());adminRefresh();
+  });
+}
+{ // triggers: 7 quick taps on the gold counter / intro footer, or the backquote key
+  const tap=(el)=>{if(!el)return;let n=0,t=0;el.addEventListener('click',()=>{const now=Date.now();n=now-t<900?n+1:1;t=now;if(n>=7){n=0;adminOpen();}});};
+  tap($('gold-text'));tap(document.querySelector('.intro-version'));
+  window.addEventListener('keydown',e=>{if(e.code==='Backquote'&&!e.repeat&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){e.preventDefault();adminOpen();}});
+}
+if(window.__dbg)Object.assign(window.__dbg,{sha256,adm,adminOpen,adminPanel,ADMIN_HASH,despawnBoss:(...a)=>despawnBoss(...a)});
